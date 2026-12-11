@@ -1,0 +1,1551 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Handball Taktikboard</title>
+<meta name="theme-color" content="#0f1b2d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Taktikboard">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font:13px/1.35 -apple-system,system-ui,"Segoe UI",Arial,sans-serif;background:#0b1422;color:#e5e7eb;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select,input{font:inherit;color:inherit}
+button{background:#1e2d44;border:1px solid #2b3d58;border-radius:7px;padding:5px 10px;cursor:pointer;min-height:34px;white-space:nowrap}
+button:hover{background:#26395a}
+button.act{background:#e8b923;color:#111;border-color:#e8b923;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+button.danger{border-color:#7f1d1d;color:#fca5a5}
+select,input[type=text],input[type=number]{background:#0b1422;border:1px solid #2b3d58;border-radius:6px;padding:4px 6px;min-height:32px}
+input[type=color]{width:42px;height:32px;padding:0 2px;background:#0b1422;border:1px solid #2b3d58;border-radius:6px}
+input[type=range]{flex:1;min-width:60px;accent-color:#e8b923}
+input[type=checkbox]{width:18px;height:18px;accent-color:#e8b923}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 10px;background:#0f1b2d;border-bottom:1px solid #22324a}
+header h1{font-size:16px;margin:0 6px 0 0;color:#e8b923;white-space:nowrap}
+.grp{display:flex;gap:4px;align-items:center;padding-right:8px;border-right:1px solid #22324a}
+.grp:last-child{border:0}
+#main{flex:1;display:flex;min-height:0;position:relative}
+#tools{width:84px;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:4px;background:#0f1b2d;border-right:1px solid #22324a;flex-shrink:0}
+#tools button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px;font-size:10.5px;line-height:1.1;min-height:44px;white-space:normal}
+#tools button b{font-size:18px;font-weight:400;line-height:1.1}
+#tools h4{margin:6px 0 0;font-size:10px;text-transform:uppercase;color:#7f8ea3;text-align:center;letter-spacing:.04em}
+#stage{flex:1;position:relative;min-width:0;background:#3b4a5c}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#hint{position:absolute;left:8px;bottom:8px;background:rgba(11,20,34,.86);padding:5px 9px;border-radius:6px;font-size:12px;pointer-events:none;max-width:75%}
+#side{width:300px;overflow-y:auto;background:#0f1b2d;border-left:1px solid #22324a;padding:4px 10px 20px;flex-shrink:0}
+details{border-bottom:1px solid #22324a;padding:2px 0 8px}
+summary{cursor:pointer;font-weight:600;padding:7px 0;color:#cbd5e1}
+h4.sub{margin:10px 0 4px;font-size:12px;color:#e8b923}
+.row{display:flex;gap:6px;align-items:center;margin:5px 0;flex-wrap:wrap}
+.row>label:first-child{min-width:76px;color:#9fb0c6}
+.row>select,.row>input[type=text]{flex:1;min-width:0}
+.btns{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.symgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px}
+.symgrid button{padding:3px 1px;font-size:9.5px;display:flex;flex-direction:column;align-items:center;min-height:46px;white-space:normal;line-height:1.05}
+.symgrid button b{font-size:15px;font-weight:600}
+.muted{color:#7f8ea3;font-size:12px}
+footer{background:#0f1b2d;border-top:1px solid #22324a;padding:6px 10px;display:flex;flex-direction:column;gap:5px}
+.tl-ctrl{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+#tTime{font-variant-numeric:tabular-nums;min-width:92px;text-align:center}
+#scrub{position:relative;height:32px;display:flex;background:#0b1422;border-radius:6px;cursor:pointer;overflow:hidden;touch-action:none}
+#scrub .seg{border-right:2px solid #0f1b2d;background:#1e2d44;display:flex;align-items:center;justify-content:center;font-size:11px;color:#9fb0c6;min-width:0;overflow:hidden;white-space:nowrap;padding:0 4px}
+#scrub .seg.act{background:#2f4a73;color:#fff;font-weight:600}
+#scrub .seg.base{flex:0 0 78px;background:#26395a}
+#scrub .seg.base.act{background:#2f4a73}
+#head{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#e8b923;pointer-events:none}
+#phctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#tracks{max-height:150px;overflow-y:auto}
+.trk{display:flex;align-items:center;gap:6px;height:25px}
+.trk .nm{width:120px;font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk .nm.sel{color:#e8b923;font-weight:600}
+.trk .ln{flex:1;position:relative;height:18px;background:#0b1422;border-radius:4px}
+.trk .bar{position:absolute;top:1px;bottom:1px;border-radius:4px;cursor:grab;touch-action:none;min-width:6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.trk .bar::before,.trk .bar::after{content:"";position:absolute;top:2px;bottom:2px;width:3px;background:rgba(255,255,255,.7);border-radius:2px}
+.trk .bar::before{left:2px}.trk .bar::after{right:2px}
+.trk .bar.sel{outline:2px solid #e8b923}
+.trk .ph{position:absolute;top:-3px;bottom:-3px;width:2px;background:#e8b923;pointer-events:none}
+#objlist .it{display:flex;align-items:center;gap:4px;padding:1px 0}
+#objlist .it span{flex:1;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#objlist .it.sel span{color:#e8b923;font-weight:600}
+#objlist .it.hid span{opacity:.45}
+#objlist button{min-height:26px;padding:1px 6px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:20}
+.modal.on{display:flex}
+.box{background:#13223a;border:1px solid #2b3d58;border-radius:10px;padding:16px 18px;max-width:680px;width:92%;max-height:86vh;overflow:auto;user-select:text}
+.box h2{margin:0 0 10px;font-size:17px;color:#e8b923}
+.box h3{font-size:14px;margin:14px 0 4px;color:#cbd5e1}
+.box ul{margin:4px 0;padding-left:20px}
+.box li{margin:2px 0}
+.lib{display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid #22324a}
+.lib span{flex:1}
+progress{width:100%;height:14px;accent-color:#e8b923}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e8b923;color:#111;padding:8px 14px;border-radius:8px;font-weight:600;display:none;z-index:30}
+#sideToggle{display:none}
+@media (max-width:1000px){#side{width:250px}}
+@media (max-width:760px){
+  #sideToggle{display:inline-block}
+  #side{display:none;position:absolute;right:0;top:0;bottom:0;z-index:10;width:290px;box-shadow:-6px 0 20px rgba(0,0,0,.5)}
+  #side.open{display:block}
+  #tools{width:66px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Taktikboard</h1>
+  <div class="grp">
+    <button id="bNew" title="Neues Board">Neu</button>
+    <button id="bSave" title="In der Bibliothek speichern">Speichern</button>
+    <button id="bLib" title="Gespeicherte Boards öffnen">Bibliothek</button>
+  </div>
+  <div class="grp">
+    <button id="bUndo" title="Rückgängig (Strg+Z)">↶</button>
+    <button id="bRedo" title="Wiederholen (Strg+Y)">↷</button>
+  </div>
+  <div class="grp">
+    <select id="selView" title="Spielfeldansicht"></select>
+    <button id="bDir" title="Angriffsrichtung links/rechts">⇄ Richtung</button>
+    <button id="bRot" title="Spielfeld um 90° drehen">⟳ 90°</button>
+    <button id="bZoomOut" title="Verkleinern">−</button>
+    <button id="bZoomIn" title="Vergrößern">+</button>
+    <button id="bFit" title="Ausschnitt zurücksetzen">⤢</button>
+  </div>
+  <div class="grp">
+    <span class="muted">Export</span>
+    <button id="bPNG">PNG</button>
+    <button id="bJPG">JPG</button>
+    <button id="bGIF">GIF</button>
+    <button id="bVid" title="Video (MP4, sonst WebM)">MP4</button>
+    <button id="bJson" title="Board als Datei sichern">Datei ↓</button>
+    <button id="bImport" title="Board-Datei laden">Datei ↑</button>
+  </div>
+  <div class="grp">
+    <button id="bHelp">? Hilfe</button>
+    <button id="sideToggle">☰ Panel</button>
+  </div>
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>
+</header>
+
+<div id="main">
+  <nav id="tools"></nav>
+  <div id="stage"><canvas id="cv"></canvas><div id="hint"></div></div>
+  <aside id="side">
+    <details open>
+      <summary>Spielsysteme</summary>
+      <div class="row"><label>Angriff</label><select id="selAtt"></select></div>
+      <div class="btns"><button id="bAtt">Angriff aufstellen</button><button id="bAttSave">Angriff als System speichern</button></div>
+      <div class="row"><label>Abwehr</label><select id="selDef"></select></div>
+      <div class="btns"><button id="bDef">Abwehr aufstellen</button><button id="bDefSave">Abwehr als System speichern</button></div>
+      <div class="btns"><button id="bSysDel" class="danger">Eigenes System löschen</button></div>
+      <div class="muted" style="margin-top:6px">Systeme setzen die Ausgangsaufstellung der jeweiligen Mannschaft. Eigene Systeme werden auf diesem Gerät gespeichert.</div>
+    </details>
+    <details open>
+      <summary>Eigenschaften</summary>
+      <div id="props"></div>
+    </details>
+    <details>
+      <summary>Taktische Symbole</summary>
+      <div id="symbols"></div>
+    </details>
+    <details>
+      <summary>Anzeige</summary>
+      <div class="row"><label>Beschriftung</label><select id="selLabel">
+        <option value="pos">Position</option><option value="num">Nummer</option><option value="both">Position + Nummer</option><option value="none">keine</option></select></div>
+      <div class="row"><label>Namen</label><input type="checkbox" id="chkNames"></div>
+      <div class="row"><label>Laufwege</label><select id="selPaths">
+        <option value="cur">aktuelle Phase</option><option value="all">alle bisherigen Phasen</option><option value="off">aus</option></select></div>
+      <div class="row"><label>Geister</label><input type="checkbox" id="chkGhost"> <span class="muted">Startposition beim Bearbeiten</span></div>
+    </details>
+    <details>
+      <summary>Objekte</summary>
+      <div id="objlist"></div>
+    </details>
+  </aside>
+</div>
+
+<footer>
+  <div class="tl-ctrl">
+    <button id="tStart" title="Zum Anfang (Stopp)">⏮</button>
+    <button id="tPrev" title="Einzelbild zurück (←)">◁|</button>
+    <button id="tPlay" title="Abspielen / Pause (Leertaste)" style="min-width:52px">▶</button>
+    <button id="tNext" title="Einzelbild vor (→)">|▷</button>
+    <button id="tEnd" title="Zum Ende">⏭</button>
+    <span id="tTime">0.0 / 0.0 s</span>
+    <select id="tSpeed" title="Wiedergabegeschwindigkeit">
+      <option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select>
+    <button id="tLoop" title="Schleifenwiedergabe">⟲ Schleife</button>
+    <select id="tCam" title="Kameraperspektive">
+      <option value="fixed">Kamera: Draufsicht</option><option value="ball">Kamera: Ballverfolgung</option><option value="player">Kamera: ausgewählter Spieler</option></select>
+  </div>
+  <div id="scrub"></div>
+  <div id="phctl"></div>
+  <div id="tracks"></div>
+</footer>
+
+<div class="modal" id="mHelp"><div class="box">
+  <h2>Taktikboard – Kurzanleitung</h2>
+  <h3>1. Aufstellung</h3>
+  <ul>
+    <li>Rechts unter <b>Spielsysteme</b> Angriff (z. B. 3:3) und Abwehr (z. B. 6:0) wählen und aufstellen.</li>
+    <li>Links mit <b>+ Angriff / + Abwehr</b> weitere Spieler (Nr. 1–24) setzen, mit <b>Ball</b> einen Ball. Ball auf einen Spieler ziehen = Ballbesitz.</li>
+    <li>Spieler antippen → rechts Position, Nummer, Name, Farbe, Größe, Ausrichtung ändern, sperren, ausblenden, duplizieren, gruppieren.</li>
+  </ul>
+  <h3>2. Linien &amp; Symbole</h3>
+  <ul>
+    <li>Linienwerkzeug wählen und auf dem Feld ziehen. Ausgewählte Linie: Punkte verschieben, <b>Doppelklick</b> auf die Linie fügt einen Punkt hinzu, Doppelklick auf einen Punkt entfernt ihn.</li>
+    <li>Symbole rechts unter <b>Taktische Symbole</b> wählen und aufs Feld tippen. Linien und Symbole, die in einer Phase gezeichnet werden, erscheinen nur in dieser Phase.</li>
+  </ul>
+  <h3>3. Bewegung (Animation)</h3>
+  <ul>
+    <li>Unten <b>＋ Phase</b> anlegen. In einer Phase zeigt das Feld die <b>Endpositionen</b>: Spieler dorthin ziehen, wo er am Ende der Phase stehen soll – der Laufweg entsteht automatisch.</li>
+    <li>Den kleinen <b>Griffpunkt</b> in der Mitte eines Laufwegs ziehen, um den Weg zu biegen (Bogen, Kreuzung hinter dem Mitspieler).</li>
+    <li><b>Pass:</b> Ball auf den Mitspieler ziehen. <b>Wurf:</b> Ball ins Tor ziehen. Sonst rollt/fliegt der Ball frei zum Punkt.</li>
+    <li>Die Balken unten (Einzelspieler-Spuren) legen fest, <b>wann</b> sich jemand bewegt: Balken verschieben = zeitversetzt, Enden ziehen = schneller/langsamer.</li>
+    <li>Kreuzungen werden echt gelaufen: die Spieler bewegen sich auf ihren Wegen und kreuzen sich tatsächlich – nicht nur Endpositionen tauschen.</li>
+    <li>Tempo (gleichmäßig, beschleunigen, abbremsen) und Sprung stellst du rechts unter Eigenschaften ein.</li>
+  </ul>
+  <h3>Tastatur</h3>
+  <ul>
+    <li>Leertaste Abspielen/Pause · ←/→ Einzelbild · Entf Löschen · Strg+Z / Strg+Y · Strg+D Duplizieren · Esc Auswahl aufheben</li>
+    <li>Mausrad / zwei Finger = Zoom · rechte Maustaste, Hand-Werkzeug oder Leertaste halten + ziehen = Verschieben</li>
+  </ul>
+  <h3>Speichern &amp; Export</h3>
+  <ul>
+    <li>Alles wird automatisch auf dem Gerät gespeichert und funktioniert offline. <b>Speichern</b> legt eine Kopie in der Bibliothek ab, <b>Datei ↓</b> sichert als Datei.</li>
+    <li>PNG/JPG = aktuelles Bild, GIF und MP4 = komplette Animation (MP4 je nach Browser, sonst WebM).</li>
+  </ul>
+  <div class="btns"><button onclick="closeModal('mHelp')">Schließen</button></div>
+</div></div>
+
+<div class="modal" id="mLib"><div class="box">
+  <h2>Bibliothek</h2>
+  <div id="libList"></div>
+  <div class="btns"><button onclick="closeModal('mLib')">Schließen</button></div>
+</div></div>
+
+<div class="modal" id="mBusy"><div class="box" style="max-width:420px">
+  <h2 id="busyTxt">Export …</h2>
+  <progress id="busyBar" max="1" value="0"></progress>
+  <div class="btns"><button id="busyCancel">Abbrechen</button></div>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================================
+   Handball-Taktikboard mit Animationseditor
+   Koordinaten in Metern: Spielfeld x 0..40, y 0..20. Die Angriffsmannschaft
+   spielt in den Daten immer auf das rechte Tor (x = 40); Richtung/Drehung
+   ist nur Darstellung.
+   ========================================================================= */
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 9);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const D2R = Math.PI / 180;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const bez = (a, c, b, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * c + t * t * b;
+const bezD = (a, c, b, t) => 2 * (1 - t) * (c - a) + 2 * t * (b - c);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const opt = (v, l, cur) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`;
+
+const EASE = { linear: t => t, smooth: t => t * t * (3 - 2 * t), accel: t => t * t, brake: t => 1 - (1 - t) * (1 - t) };
+const EASE_N = { linear: 'gleichmäßig', smooth: 'anlaufen & abbremsen', accel: 'beschleunigen', brake: 'abbremsen' };
+const ease = (k, t) => (EASE[k] || EASE.linear)(t);
+
+const TEAM = { A: { n: 'Angriff', c: '#1d4ed8', tw: '#0f766e' }, D: { n: 'Abwehr', c: '#dc2626', tw: '#c2410c' } };
+const POS = { A: ['TW', 'LA', 'RL', 'RM', 'RR', 'RA', 'KM', '7.', ''], D: ['TW', 'AR', 'HR', 'IR', 'IL', 'HL', 'AL', ''] };
+
+/* ---------- Spielsysteme ---------- */
+function sixX(y, d) { // x-Position im Abstand d vom rechten Torraum-Bogen
+  if (y >= 8.5 && y <= 11.5) return 40 - d;
+  const dy = Math.abs(y - (y < 8.5 ? 8.5 : 11.5));
+  return dy < d ? Math.min(39.5, 40 - Math.sqrt(d * d - dy * dy)) : 39.5;
+}
+const P = (pos, x, y) => ({ pos, x, y }), Q = (pos, y, d) => ({ pos, y, x: sixX(y, d) });
+const TWA = P('TW', 1.2, 10), TWD = P('TW', 39.3, 10), LA = P('LA', 38.6, 1.4), RA = P('RA', 38.6, 18.6);
+const ATTACK = {
+  '3:3': [TWA, LA, P('RL', 29.8, 4.6), P('RM', 28.6, 10), P('RR', 29.8, 15.4), RA, P('KM', 33.7, 10.6)],
+  '4:2': [TWA, LA, P('RL', 29.6, 6.3), P('RR', 29.6, 13.7), RA, P('KM', 33.7, 8), P('KM', 33.7, 12.2)],
+  '2:4': [TWA, LA, P('RL', 29.4, 7.4), P('RR', 29.4, 12.6), RA, P('KM', 33.7, 7.2), P('KM', 33.7, 12.8)],
+  '1:5': [TWA, LA, P('RM', 28.8, 10), RA, P('KM', 34, 5.6), P('KM', 33.6, 10), P('KM', 34, 14.4)],
+  '7 gegen 6': [LA, P('RL', 29.8, 4.6), P('RM', 28.6, 10), P('RR', 29.8, 15.4), RA, P('KM', 33.7, 8.4), P('7.', 33.7, 12.4)],
+  '6 gegen 6 – 3 Rückraum + 3 Kreis': [TWA, P('RL', 29.8, 5.2), P('RM', 28.6, 10), P('RR', 29.8, 14.8), P('KM', 34.2, 4.4), P('KM', 33.6, 10), P('KM', 34.2, 15.6)],
+};
+const g = 6.6;
+const DEFENSE = {
+  '6:0': [TWD, Q('AR', 2.3, g), Q('HR', 5.3, g), Q('IR', 8.4, g), Q('IL', 11.6, g), Q('HL', 14.7, g), Q('AL', 17.7, g)],
+  '5:1': [TWD, Q('AR', 2.3, g), Q('HR', 5.6, g), Q('IL', 10, g), Q('HL', 14.4, g), Q('AL', 17.7, g), Q('IR', 10, 10.2)],
+  '3:2:1': [TWD, Q('AR', 2.6, g), Q('IL', 10, g), Q('AL', 17.4, g), Q('HR', 5.6, 8.8), Q('HL', 14.4, 8.8), Q('IR', 10, 10.3)],
+  '4:2': [TWD, Q('AR', 2.3, g), Q('IR', 8, g), Q('IL', 12, g), Q('AL', 17.7, g), Q('HR', 6.4, 9.6), Q('HL', 13.6, 9.6)],
+  '3:3': [TWD, Q('AR', 2.6, g), Q('IL', 10, g), Q('AL', 17.4, g), Q('HR', 5, 9.6), Q('IR', 10, 9.8), Q('HL', 15, 9.6)],
+  '1:5': [TWD, Q('AR', 2.3, g), Q('HR', 5.6, g), Q('IL', 10, g), Q('HL', 14.4, g), Q('AL', 17.7, g), Q('IR', 10, 10.5)],
+  '5:0+1': [TWD, Q('AR', 2.3, g), Q('HR', 5.6, g), Q('IL', 10, g), Q('HL', 14.4, g), Q('AL', 17.7, g), Q('IR', 14.6, 10.6)],
+  '4:0+2': [TWD, Q('AR', 2.3, g), Q('IR', 8, g), Q('IL', 12, g), Q('AL', 17.7, g), Q('HR', 5.6, 10.8), Q('HL', 14.4, 10.8)],
+  'Manndeckung': [TWD, P('AR', 37.4, 2.3), P('HR', 31, 5.1), P('IR', 29.8, 10), P('IL', 34.8, 10.4), P('HL', 31, 14.9), P('AL', 37.4, 17.7)],
+};
+
+/* ---------- Linien & Symbole ---------- */
+const LK = {
+  run: { n: 'Laufweg', i: '⟶', dash: 'solid', arrow: 'end' },
+  pass: { n: 'Passweg', i: '⇢', dash: 'dashed', arrow: 'end' },
+  ball: { n: 'Ballweg', i: '⋯›', dash: 'dotted', arrow: 'end' },
+  curve: { n: 'Kurve', i: '↷', dash: 'solid', arrow: 'end', smooth: true },
+  free: { n: 'Freihand', i: '✎', dash: 'solid', arrow: 'end', smooth: true },
+  shift: { n: 'Verschie­bung', i: '⇉', dash: 'solid', arrow: 'end', style: 'double', color: '#b91c1c' },
+  dribble: { n: 'Dribbling', i: '≋', dash: 'solid', arrow: 'end', style: 'zigzag' },
+  double: { n: 'Doppel­pfeil', i: '⟷', dash: 'solid', arrow: 'both' },
+  multi: { n: 'Mehrfach­pfeil', i: '⇶', dash: 'solid', arrow: 'multi' },
+  plain: { n: 'Linie', i: '—', dash: 'solid', arrow: 'none' },
+};
+const SYM = [
+  ['Angriff', '#1d4ed8', [['pf', 'Passfinte', 'PF'], ['wf', 'Wurffinte', 'WF'], ['kr', 'Kreuzung', '✕'], ['dkr', 'Doppelkreuzung', '✕✕'], ['ein', 'Einlaufen', '↪'], ['par', 'Parallelstoß', '⇉'], ['sp', 'Sperre', '⊥'], ['abr', 'Abrollen', '↻'], ['pw', 'Positionswechsel', '⇄'], ['db', 'Durchbruch', '➚'], ['sw', 'Sprungwurf', '⤒']]],
+  ['Abwehr', '#dc2626', [['ht', 'Heraustreten', '⇡'], ['vs', 'Verschieben', '↔'], ['ue', 'Übergeben/ Übernehmen', '⇆'], ['bl', 'Blocken', '▮▮'], ['dp', 'Doppeln', '2×'], ['st', 'Stören', 'ϟ'], ['bg', 'Begleiten', '∥'], ['as', 'Absinken', '⇣'], ['vg', 'Vorgezogene Abwehr', '▲'], ['kue', 'Kreisläufer­übergabe', 'KÜ'], ['bht', 'Ballorient. Heraustreten', '⇡●'], ['md', 'Manndeckung', 'MD']]],
+  ['Ball & Aktionen', '#111827', [['ball', 'Ball', '●'], ['pass', 'Pass', '→'], ['wurf', 'Wurf', '➶'], ['twp', 'Torwart­parade', 'TW✓'], ['abp', 'Abpraller', '↯'], ['bv', 'Ballverlust', '✖'], ['dri', 'Dribbling', '≋'], ['pm', 'Positions­markierung', '✚']]],
+  ['Material', '#f97316', [['cone', 'Hütchen', '▲'], ['disc', 'Markier­teller', '◉']]],
+];
+const SYMK = {};
+SYM.forEach(([grp, col, list]) => list.forEach(([k, n, gl]) => SYMK[k] = { n: n.replace(/[­]/g, '').replace('/ ', '/'), gl, col, grp }));
+
+const VIEWS = {
+  full: { n: 'Ganzes Feld', cx: 20, cy: 10, w: 44, h: 23 },
+  att: { n: 'Angriffshälfte', cx: 30.4, cy: 10, w: 23.6, h: 23 },
+  def: { n: 'Abwehrhälfte', cx: 9.6, cy: 10, w: 23.6, h: 23 },
+};
+
+/* ---------- Zustand ---------- */
+let doc;
+const ui = {
+  tool: 'select', sel: new Set(), step: 0, time: 0, playing: false, loop: false, speed: 1, camera: 'fixed',
+  view: 'full', rot: 0, zoom: 1, panX: 0, panY: 0, label: 'pos', names: true, paths: 'cur', ghost: true,
+  M: new DOMMatrix(), st: null, ballDrag: null, box: null,
+};
+const byId = id => doc.objects.find(o => o.id === id);
+const selObjs = () => doc.objects.filter(o => ui.sel.has(o.id));
+const players = () => doc.objects.filter(o => o.type === 'player');
+const colorOf = o => o.color || (o.type === 'player' ? (o.pos === 'TW' ? TEAM[o.team].tw : TEAM[o.team].c) : o.type === 'ball' ? '#facc15' : o.type === 'symbol' ? SYMK[o.sym]?.col : '#111827');
+
+function mkPlayer(team, pos, x, y, num) {
+  return { id: uid(), type: 'player', team, pos, num, x, y, name: '', color: null, size: 1, rot: 0, dir: false, hidden: false, locked: false, group: null };
+}
+function mkBall(x, y, holder) { return { id: uid(), type: 'ball', x, y, holder: holder || null, size: 1, hidden: false, locked: false, group: null }; }
+function mkSymbol(sym, x, y, step) { return { id: uid(), type: 'symbol', sym, x, y, rot: 0, size: 1, color: null, caption: true, step: step || null, hidden: false, locked: false, group: null }; }
+function mkLine(kind, pts, step) {
+  const k = LK[kind];
+  return { id: uid(), type: 'line', kind, pts, color: k.color || '#111827', width: 2, dash: k.dash, arrow: k.arrow, style: k.style || 'single', smooth: !!k.smooth, step: step || null, hidden: false, locked: false, group: null };
+}
+function nextNum(team) {
+  const used = new Set(players().map(p => p.num));
+  for (let n = team === 'D' ? 12 : 1; n <= 24; n++) if (!used.has(n)) return n;
+  for (let n = 1; n <= 24; n++) if (!used.has(n)) return n;
+  return 24;
+}
+function placeTeam(team, list) {
+  const old = players().filter(p => p.team === team).map(p => p.id);
+  removeObjects(old);
+  let n = team === 'A' ? 2 : 13;
+  for (const t of list) {
+    const num = t.num || (t.pos === 'TW' ? (team === 'A' ? 1 : 12) : n++);
+    const p = mkPlayer(team, t.pos, t.x, t.y, num);
+    if (t.name) p.name = t.name; if (t.color) p.color = t.color;
+    doc.objects.push(p);
+  }
+  if (team === 'A') { // Ball an den Rückraum Mitte geben, falls er niemandem gehört
+    const ball = doc.objects.find(o => o.type === 'ball');
+    const pick = ['RM', 'RL', 'RR', 'LA'].map(ps => players().find(p => p.team === 'A' && p.pos === ps)).find(Boolean);
+    if (ball && !ball.holder && pick) ball.holder = pick.id;
+  }
+}
+function newDoc(withTeams = true) {
+  doc = { v: 1, objects: [], steps: [] };
+  if (withTeams) { placeTeam('D', DEFENSE['6:0']); doc.objects.push(mkBall(28, 10, null)); placeTeam('A', ATTACK['3:3']); }
+  return doc;
+}
+function demoDoc() {
+  newDoc(true);
+  const f = (t, p) => players().find(o => o.team === t && o.pos === p);
+  const RM = f('A', 'RM'), RL = f('A', 'RL'), IR = f('D', 'IR'), IL = f('D', 'IL'), TW = f('D', 'TW'), ball = doc.objects.find(o => o.type === 'ball');
+  ball.holder = RM.id;
+  doc.steps.push({ id: uid(), name: 'Kreuzung RM/RL', dur: 2.5, moves: {
+    [RM.id]: { x: 31.4, y: 6.6, t0: 0, t1: 1, ease: 'smooth', bend: 0 },
+    [RL.id]: { x: 32.2, y: 10.6, t0: 0.25, t1: 1, ease: 'smooth', bend: -0.6 },
+    [IR.id]: { x: 32.4, y: 7.9, t0: 0.3, t1: 0.9, ease: 'smooth', bend: 0 },
+    [IL.id]: { x: 33.5, y: 9.8, t0: 0.5, t1: 1, ease: 'smooth', bend: 0 },
+    [ball.id]: { kind: 'pass', target: RL.id, x: 32, y: 10, t0: 0.55, t1: 0.85, ease: 'linear', bend: 0 },
+  } });
+  doc.steps.push({ id: uid(), name: 'Sprungwurf', dur: 1.6, moves: {
+    [RL.id]: { x: 33.1, y: 11, t0: 0, t1: 0.75, ease: 'brake', bend: 0, jump: true },
+    [ball.id]: { kind: 'shot', target: null, x: 40.3, y: 9.0, t0: 0.5, t1: 0.8, ease: 'linear', bend: 0 },
+    [TW.id]: { x: 39.5, y: 9.3, t0: 0.5, t1: 0.85, ease: 'brake', bend: 0 },
+  } });
+  return doc;
+}
+
+/* ---------- Animations-Engine ---------- */
+function phaseStarts() { const a = [0]; for (const s of doc.steps) a.push(a[a.length - 1] + s.dur); return a; }
+const total = () => phaseStarts()[doc.steps.length];
+function phaseOf(T) { const a = phaseStarts(); for (let k = 1; k < a.length; k++) if (T <= a[k] + 1e-9) return T <= 1e-9 ? 0 : k; return doc.steps.length; }
+const curPhase = () => ui.step > 0 ? doc.steps[ui.step - 1] : null;
+const atPhaseEnd = () => Math.abs(ui.time - phaseStarts()[ui.step]) < 1e-6;
+const editPhase = () => !ui.playing && ui.step > 0 && atPhaseEnd() ? ui.step : 0;
+
+const HELD = { x: 0.42, y: -0.42 };
+const held = h => ({ x: h.x + HELD.x, y: h.y + HELD.y });
+function ctrlPt(S, E, bend) {
+  const dx = E.x - S.x, dy = E.y - S.y, L = Math.hypot(dx, dy) || 1;
+  return { x: (S.x + E.x) / 2 - 2 * dy / L * (bend || 0), y: (S.y + E.y) / 2 + 2 * dx / L * (bend || 0) };
+}
+function handlePt(S, E, bend) {
+  const dx = E.x - S.x, dy = E.y - S.y, L = Math.hypot(dx, dy) || 1;
+  return { x: (S.x + E.x) / 2 - dy / L * (bend || 0), y: (S.y + E.y) / 2 + dx / L * (bend || 0) };
+}
+function bendFrom(S, E, P) {
+  const dx = E.x - S.x, dy = E.y - S.y, L = Math.hypot(dx, dy) || 1;
+  return (P.x - (S.x + E.x) / 2) * (-dy / L) + (P.y - (S.y + E.y) / 2) * (dx / L);
+}
+function movePt(S, m, u) {
+  if (!m) return { x: S.x, y: S.y, head: null, jump: 0 };
+  const a = clamp((u - m.t0) / Math.max(1e-6, m.t1 - m.t0), 0, 1), e = ease(m.ease, a), C = ctrlPt(S, m, m.bend);
+  const r = { x: bez(S.x, C.x, m.x, e), y: bez(S.y, C.y, m.y, e), head: null, jump: 0 };
+  if (a > 0 && a < 1) { r.head = Math.atan2(bezD(S.y, C.y, m.y, e), bezD(S.x, C.x, m.x, e)); if (m.jump) r.jump = Math.sin(Math.PI * a); }
+  return r;
+}
+function initState() {
+  const p = {}, b = {};
+  for (const o of doc.objects) {
+    if (o.type === 'player') p[o.id] = { x: o.x, y: o.y, head: null, jump: 0 };
+  }
+  for (const o of doc.objects) if (o.type === 'ball') {
+    const h = o.holder && p[o.holder] ? o.holder : null;
+    b[o.id] = h ? { ...held(p[h]), holder: h } : { x: o.x, y: o.y, holder: null };
+  }
+  return { p, b };
+}
+function phaseState(k, start, u) { // k: Index in doc.steps
+  const s = doc.steps[k], p = {}, b = {};
+  for (const id in start.p) p[id] = movePt(start.p[id], s.moves[id], u);
+  for (const id in start.b) {
+    const B = start.b[id], m = s.moves[id];
+    const posOf = (h, uu) => held(movePt(start.p[h], s.moves[h], uu));
+    const hold = (h, uu) => h && start.p[h] ? posOf(h, uu) : { x: B.x, y: B.y };
+    if (!m || u <= m.t0) { b[id] = { ...hold(B.holder, u), holder: B.holder }; continue; }
+    const tgt = m.kind === 'pass' && start.p[m.target] ? m.target : null;
+    if (u >= m.t1) { b[id] = tgt ? { ...posOf(tgt, u), holder: tgt } : { x: m.x, y: m.y, holder: null }; continue; }
+    const S = hold(B.holder, m.t0), E = tgt ? posOf(tgt, m.t1) : { x: m.x, y: m.y };
+    const a = clamp((u - m.t0) / Math.max(1e-6, m.t1 - m.t0), 0, 1), e = ease(m.ease, a), C = ctrlPt(S, E, m.bend);
+    b[id] = { x: bez(S.x, C.x, E.x, e), y: bez(S.y, C.y, E.y, e), holder: null, fly: true, lift: (m.kind === 'shot' ? 0.9 : 0.35) * Math.sin(Math.PI * a) };
+  }
+  return { p, b };
+}
+function stateAt(T) {
+  let st = initState(); const a = phaseStarts();
+  for (let k = 0; k < doc.steps.length; k++) {
+    if (T <= a[k] + 1e-9) break;
+    const u = clamp((T - a[k]) / doc.steps[k].dur, 0, 1);
+    st = phaseState(k, st, u);
+    if (u < 1) break;
+  }
+  return st;
+}
+/* Start- und Endpunkt einer Bewegung (für Wege und Griffpunkte) */
+function moveEnds(k, id, st0) {
+  const s = doc.steps[k - 1], m = s.moves[id], o = byId(id);
+  if (!m || !o) return null;
+  if (o.type === 'player') { const S = st0.p[id]; return S ? { S, E: { x: m.x, y: m.y }, m, o } : null; }
+  if (!st0.b[id]) return null;
+  return { S: phaseState(k - 1, st0, m.t0).b[id], E: phaseState(k - 1, st0, m.t1).b[id], m, o };
+}
+
+/* ---------- Geometrie für Linien ---------- */
+function catmull(P, n) {
+  const out = [];
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || P[i + 1];
+    for (let j = 0; j < n; j++) {
+      const t = j / n, t2 = t * t, t3 = t2 * t;
+      const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push({ x: f(p0.x, p1.x, p2.x, p3.x), y: f(p0.y, p1.y, p2.y, p3.y) });
+    }
+  }
+  out.push(P[P.length - 1]);
+  return out;
+}
+const lineSamples = l => l.smooth && l.pts.length > 2 ? catmull(l.pts, l.pts.length > 12 ? 3 : 14) : l.pts;
+function bezSamples(S, E, bend, n = 28) { const C = ctrlPt(S, E, bend), r = []; for (let i = 0; i <= n; i++) { const t = i / n; r.push({ x: bez(S.x, C.x, E.x, t), y: bez(S.y, C.y, E.y, t) }); } return r; }
+function cumLen(pts) { const c = [0]; for (let i = 1; i < pts.length; i++) c.push(c[i - 1] + dist(pts[i - 1], pts[i])); return c; }
+function atLen(pts, c, L) {
+  L = clamp(L, 0, c[c.length - 1]);
+  let i = 1; while (i < c.length - 1 && c[i] < L) i++;
+  const seg = c[i] - c[i - 1] || 1e-9, t = (L - c[i - 1]) / seg, a = pts[i - 1], b = pts[i];
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, ang: Math.atan2(b.y - a.y, b.x - a.x), i };
+}
+function cutPath(pts, from, to) {
+  const c = cumLen(pts), A = atLen(pts, c, from), B = atLen(pts, c, to), r = [{ x: A.x, y: A.y }];
+  for (let i = 0; i < pts.length; i++) if (c[i] > from && c[i] < to) r.push(pts[i]);
+  r.push({ x: B.x, y: B.y }); return r;
+}
+function resample(pts, step) { const c = cumLen(pts), L = c[c.length - 1], r = []; for (let d = 0; d <= L; d += step) r.push(atLen(pts, c, d)); r.push({ ...atLen(pts, c, L) }); return r; }
+function offsetPath(pts, d) {
+  return pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = dist(a, b) || 1;
+    return { x: p.x - (b.y - a.y) / L * d, y: p.y + (b.x - a.x) / L * d };
+  });
+}
+function zigzag(pts, amp) {
+  const r = resample(pts, 0.28), out = [r[0]];
+  for (let i = 1; i < r.length - 1; i++) { const s = i % 2 ? 1 : -1; out.push({ x: r[i].x - Math.sin(r[i].ang) * amp * s, y: r[i].y + Math.cos(r[i].ang) * amp * s }); }
+  out.push(r[r.length - 1]); return out;
+}
+function distSeg(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy;
+  const t = L ? clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / L, 0, 1) : 0;
+  return Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t);
+}
+const distPoly = (p, pts) => { let m = 1e9; for (let i = 1; i < pts.length; i++) m = Math.min(m, distSeg(p, pts[i - 1], pts[i])); return m; };
+
+/* ---------- Zeichnen ---------- */
+function areaPath(c, d) { c.moveTo(0, 8.5 - d); c.arc(0, 8.5, d, -Math.PI / 2, 0); c.lineTo(d, 11.5); c.arc(0, 11.5, d, 0, Math.PI / 2); }
+function drawCourt(c) {
+  c.fillStyle = '#d9ad72'; c.fillRect(0, 0, 40, 20);
+  c.strokeStyle = 'rgba(120,80,30,.12)'; c.lineWidth = 0.04;
+  c.beginPath(); for (let y = 0.6; y < 20; y += 0.6) { c.moveTo(0, y); c.lineTo(40, y); } c.stroke();
+  for (const side of [0, 1]) {
+    c.save(); if (side) c.transform(-1, 0, 0, -1, 40, 20);
+    c.beginPath(); areaPath(c, 6); c.closePath(); c.fillStyle = '#4f86c6'; c.fill();
+    c.strokeStyle = '#fff'; c.lineWidth = 0.08;
+    c.beginPath(); areaPath(c, 6); c.stroke();
+    c.save(); c.beginPath(); c.rect(0, 0, 40, 20); c.clip();
+    c.setLineDash([0.3, 0.3]); c.beginPath(); areaPath(c, 9); c.stroke(); c.restore();
+    c.setLineDash([]);
+    c.beginPath(); c.moveTo(7, 9.5); c.lineTo(7, 10.5); c.moveTo(4, 9.85); c.lineTo(4, 10.15); c.stroke();
+    // Tor
+    c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-1, 8.5, 1, 3);
+    c.strokeStyle = '#e5e7eb'; c.lineWidth = 0.05; c.beginPath();
+    for (let y = 8.75; y < 11.5; y += 0.25) { c.moveTo(-1, y); c.lineTo(0, y); } c.stroke();
+    c.lineWidth = 0.12; c.strokeStyle = '#dc2626'; c.setLineDash([0.2, 0.2]);
+    c.beginPath(); c.moveTo(0, 8.5); c.lineTo(-1, 8.5); c.lineTo(-1, 11.5); c.lineTo(0, 11.5); c.stroke();
+    c.setLineDash([]); c.restore();
+  }
+  c.strokeStyle = '#fff'; c.lineWidth = 0.08;
+  c.strokeRect(0, 0, 40, 20);
+  c.beginPath(); c.moveTo(20, 0); c.lineTo(20, 20); c.stroke();
+  c.beginPath(); c.arc(20, 10, 2, 0, Math.PI * 2); c.stroke();
+  c.beginPath(); c.moveTo(15.5, -0.15); c.lineTo(15.5, 0.15); c.moveTo(24.5, -0.15); c.lineTo(24.5, 0.15); c.stroke();
+}
+function arrowHead(c, x, y, ang, s) {
+  c.beginPath(); c.moveTo(x, y);
+  c.lineTo(x - Math.cos(ang) * s + Math.sin(ang) * s * 0.45, y - Math.sin(ang) * s - Math.cos(ang) * s * 0.45);
+  c.lineTo(x - Math.cos(ang) * s - Math.sin(ang) * s * 0.45, y - Math.sin(ang) * s + Math.cos(ang) * s * 0.45);
+  c.closePath(); c.fill();
+}
+function strokePts(c, pts) { c.beginPath(); c.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i].x, pts[i].y); c.stroke(); }
+function drawStyled(c, pts, st) {
+  if (pts.length < 2) return;
+  const lw = (st.width || 2) * 0.05, ah = Math.max(0.4, lw * 3.6), cl = cumLen(pts), L = cl[cl.length - 1];
+  if (L < 0.05) return;
+  c.save(); c.strokeStyle = c.fillStyle = st.color || '#111827'; c.globalAlpha = st.alpha ?? 1;
+  c.lineWidth = lw; c.lineJoin = 'round'; c.lineCap = st.dash === 'dotted' ? 'round' : 'butt';
+  c.setLineDash(st.dash === 'dashed' ? [lw * 5, lw * 3.5] : st.dash === 'dotted' ? [0.001, lw * 2.6] : []);
+  const aEnd = ['end', 'both', 'multi'].includes(st.arrow), aStart = st.arrow === 'both';
+  let body = cutPath(pts, aStart ? ah * 0.75 : 0, aEnd ? Math.max(0, L - ah * 0.75) : L);
+  if (st.style === 'zigzag') { const c2 = cumLen(body), BL = c2[c2.length - 1]; body = BL > 0.8 ? zigzag(cutPath(body, 0, BL - 0.4), Math.max(0.14, lw * 1.6)).concat([atLen(body, c2, BL)]) : body; }
+  if (st.style === 'double') { strokePts(c, offsetPath(body, lw * 1.6)); strokePts(c, offsetPath(body, -lw * 1.6)); }
+  else strokePts(c, body);
+  c.setLineDash([]);
+  if (aEnd) { const p = atLen(pts, cl, L), q = atLen(pts, cl, L - ah); arrowHead(c, p.x, p.y, Math.atan2(p.y - q.y, p.x - q.x), ah); }
+  if (aStart) { const p = atLen(pts, cl, 0), q = atLen(pts, cl, ah); arrowHead(c, p.x, p.y, Math.atan2(p.y - q.y, p.x - q.x), ah); }
+  if (st.arrow === 'multi') for (const f of [1 / 3, 2 / 3]) { const p = atLen(pts, cl, L * f + ah / 2), q = atLen(pts, cl, L * f - ah / 2); arrowHead(c, p.x, p.y, Math.atan2(p.y - q.y, p.x - q.x), ah); }
+  c.restore();
+}
+function drawPhasePaths(c, k, alpha) {
+  const a = phaseStarts(), st0 = stateAt(a[k - 1]), s = doc.steps[k - 1];
+  for (const id in s.moves) {
+    const e = moveEnds(k, id, st0); if (!e || e.o.hidden || dist(e.S, e.E) < 0.2) continue;
+    let pts = bezSamples(e.S, e.E, e.m.bend);
+    if (e.o.type === 'player') { const r = 0.55 * (e.o.size || 1), L = cumLen(pts).pop(); if (L > 2.5 * r) pts = cutPath(pts, r, L - r); }
+    if (e.o.type === 'player') drawStyled(c, pts, { color: colorOf(e.o), width: 1.7, dash: 'solid', arrow: 'end', alpha: alpha * 0.85, style: e.o.team === 'D' ? 'double' : 'single' });
+    else drawStyled(c, pts, { color: e.m.kind === 'shot' ? '#7f1d1d' : '#111827', width: 1.6, dash: 'dashed', arrow: 'end', alpha });
+  }
+}
+function getMatrix(w, h, st, o) {
+  const vb = VIEWS[ui.view], k = o.k || 1; let cx = vb.cx, cy = vb.cy, zoom = ui.zoom, px = ui.panX * k, py = ui.panY * k;
+  if (ui.camera !== 'fixed' && st) {
+    let t = null;
+    if (ui.camera === 'ball') { const b = Object.values(st.b)[0]; if (b) t = b; }
+    else { const p = selObjs().find(x => x.type === 'player'); if (p) t = st.p[p.id]; }
+    if (t) { cx = t.x; cy = t.y; zoom = Math.max(zoom, 1.8); px = py = 0; }
+  }
+  const sw = ui.rot % 180 !== 0, vw = sw ? vb.h : vb.w, vh = sw ? vb.w : vb.h, s = Math.min(w / vw, h / vh) * zoom;
+  return new DOMMatrix().scale(o.dpr || 1).translate(w / 2 + px, h / 2 + py).rotate(ui.rot).scale(s).translate(-cx, -cy);
+}
+const stepVisible = (o, ph) => !o.step || (ph > 0 && doc.steps[ph - 1]?.id === o.step);
+
+function render(c, w, h, T, o) {
+  const st = stateAt(T), M = getMatrix(w, h, st, o), sc = Math.hypot(M.a, M.b), dpr = o.dpr || 1;
+  if (o.ui) { ui.M = M; ui.st = st; }
+  const ph = phaseOf(T), ek = o.ui ? editPhase() : 0, rotR = ui.rot * D2R;
+  const P = (x, y) => M.transformPoint(new DOMPoint(x, y));
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#3b4a5c'; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+  c.setTransform(M); drawCourt(c);
+  const vis = doc.objects.filter(x => !x.hidden && stepVisible(x, ph));
+  for (const l of vis) if (l.type === 'line') drawStyled(c, lineSamples(l), l);
+  if (ui.paths !== 'off') {
+    if (ui.paths === 'all') for (let k = 1; k <= ph; k++) drawPhasePaths(c, k, k === ph ? 1 : 0.45);
+    else if (ph > 0) drawPhasePaths(c, ph, 1);
+  }
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  // Geister (Startposition der Phase)
+  if (ek && ui.ghost) {
+    const st0 = stateAt(phaseStarts()[ek - 1]), s = doc.steps[ek - 1];
+    for (const id in s.moves) { const pl = byId(id); if (pl && pl.type === 'player' && !pl.hidden && st0.p[id]) drawPlayer(c, P, sc, pl, st0.p[id], 0.28, rotR); }
+  }
+  for (const s of vis) if (s.type === 'symbol') drawSymbol(c, P, sc, s);
+  for (const pl of vis) if (pl.type === 'player' && st.p[pl.id]) drawPlayer(c, P, sc, pl, st.p[pl.id], 1, rotR);
+  for (const b of vis) if (b.type === 'ball') {
+    let bs = st.b[b.id]; if (o.ui && ui.ballDrag && ui.ballDrag.id === b.id) bs = ui.ballDrag;
+    if (bs) drawBall(c, P, sc, b, bs);
+  }
+  if (!o.ui) return;
+  // Auswahl, Griffpunkte
+  const px = dpr;
+  c.lineWidth = 2 * px; c.strokeStyle = '#facc15';
+  for (const s of selObjs()) {
+    if (s.hidden || !stepVisible(s, ph)) continue;
+    if (s.type === 'line') {
+      c.fillStyle = '#facc15';
+      for (const q of s.pts) { const p = P(q.x, q.y); c.beginPath(); c.arc(p.x, p.y, 6 * px, 0, 7); c.fillStyle = '#fff'; c.fill(); c.stroke(); }
+    } else {
+      const pos = s.type === 'player' ? st.p[s.id] : s.type === 'ball' ? (ui.ballDrag?.id === s.id ? ui.ballDrag : st.b[s.id]) : s;
+      if (!pos) continue;
+      const p = P(pos.x, pos.y), r = (s.type === 'ball' ? 0.3 : 0.5) * (s.size || 1) * sc + 5 * px;
+      c.setLineDash([5 * px, 4 * px]); c.beginPath(); c.arc(p.x, p.y, r, 0, 7); c.stroke(); c.setLineDash([]);
+    }
+  }
+  if (ek) for (const hd of phaseHandles()) {
+    const p = P(hd.pt.x, hd.pt.y);
+    c.beginPath(); c.arc(p.x, p.y, 6 * px, 0, 7); c.fillStyle = 'rgba(255,255,255,.9)'; c.fill();
+    c.strokeStyle = hd.o.type === 'ball' ? '#111827' : colorOf(hd.o); c.lineWidth = 2 * px; c.stroke();
+  }
+  if (ui.box) {
+    c.fillStyle = 'rgba(250,204,21,.12)'; c.strokeStyle = '#facc15'; c.lineWidth = px;
+    const { a, b } = ui.box; c.fillRect(a.x * px, a.y * px, (b.x - a.x) * px, (b.y - a.y) * px); c.strokeRect(a.x * px, a.y * px, (b.x - a.x) * px, (b.y - a.y) * px);
+  }
+}
+function drawPlayer(c, P, sc, o, ps, alpha, rotR) {
+  const p = P(ps.x, ps.y), jump = ps.jump || 0, r = 0.5 * (o.size || 1) * sc * (1 + 0.28 * jump), col = colorOf(o);
+  c.save(); c.globalAlpha = alpha;
+  if (jump > 0.05) { c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(p.x + r * 0.35 * jump, p.y + r * 0.5 * jump, r * 0.9, r * 0.55, 0, 0, 7); c.fill(); }
+  const ang = ps.head != null ? ps.head : o.dir ? o.rot * D2R : null;
+  if (ang != null) { // Blickrichtung
+    const a = ang + rotR; c.fillStyle = col; c.beginPath();
+    c.moveTo(p.x + Math.cos(a) * r * 1.55, p.y + Math.sin(a) * r * 1.55);
+    c.lineTo(p.x + Math.cos(a + 0.55) * r * 0.95, p.y + Math.sin(a + 0.55) * r * 0.95);
+    c.lineTo(p.x + Math.cos(a - 0.55) * r * 0.95, p.y + Math.sin(a - 0.55) * r * 0.95); c.fill();
+  }
+  c.beginPath(); c.arc(p.x, p.y, r, 0, 7); c.fillStyle = col; c.fill();
+  c.lineWidth = Math.max(1, r * 0.14); c.strokeStyle = '#fff'; c.stroke();
+  const txt = ui.label === 'num' ? String(o.num ?? '') : ui.label === 'none' ? '' : (o.pos || String(o.num ?? ''));
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  if (txt) { c.font = `700 ${r * (txt.length > 2 ? 0.72 : 0.9)}px system-ui,"Segoe UI",Arial`; c.fillText(txt, p.x, p.y + r * 0.04); }
+  if (ui.label === 'both' && o.num != null) {
+    const bx = p.x + r * 0.78, by = p.y - r * 0.78, br = r * 0.45;
+    c.beginPath(); c.arc(bx, by, br, 0, 7); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = col; c.lineWidth = Math.max(1, r * 0.08); c.stroke();
+    c.fillStyle = '#111'; c.font = `700 ${br * 1.15}px system-ui,Arial`; c.fillText(o.num, bx, by + br * 0.05);
+  }
+  if (ui.names && o.name) {
+    const fs = Math.max(9, r * 0.62); c.font = `600 ${fs}px system-ui,Arial`;
+    const tw = c.measureText(o.name).width + fs * 0.7, ty = p.y + r + fs * 0.85;
+    c.fillStyle = 'rgba(15,23,42,.78)'; roundRect(c, p.x - tw / 2, ty - fs * 0.65, tw, fs * 1.3, fs * 0.4); c.fill();
+    c.fillStyle = '#fff'; c.fillText(o.name, p.x, ty);
+  }
+  if (o.locked && alpha === 1) { c.font = `${r * 0.6}px system-ui`; c.fillText('🔒', p.x - r * 0.9, p.y - r * 0.9); }
+  c.restore();
+}
+function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function drawBall(c, P, sc, o, bs) {
+  const p = P(bs.x, bs.y), lift = bs.lift || 0, r = 0.27 * (o.size || 1) * sc * (1 + 0.7 * lift);
+  c.save();
+  if (lift > 0.02) { c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(p.x + r * lift, p.y + r * 1.4 * lift, r * 0.8, r * 0.45, 0, 0, 7); c.fill(); }
+  c.beginPath(); c.arc(p.x, p.y, r, 0, 7); c.fillStyle = o.color || '#facc15'; c.fill();
+  c.lineWidth = Math.max(1, r * 0.16); c.strokeStyle = '#1f2937'; c.stroke();
+  c.beginPath(); c.arc(p.x - r * 0.9, p.y, r * 0.8, -0.9, 0.9); c.moveTo(p.x + r * 0.9 + r * 0.8 * Math.cos(Math.PI - 0.9), p.y + r * 0.8 * Math.sin(Math.PI - 0.9));
+  c.arc(p.x + r * 0.9, p.y, r * 0.8, Math.PI - 0.9, Math.PI + 0.9); c.lineWidth = Math.max(0.8, r * 0.1); c.stroke();
+  c.restore();
+}
+function drawSymbol(c, P, sc, o) {
+  const d = SYMK[o.sym] || { gl: '?', n: '?' }, p = P(o.x, o.y), r = 0.42 * (o.size || 1) * sc, col = colorOf(o);
+  c.save(); c.translate(p.x, p.y);
+  c.save(); c.rotate((o.rot || 0) * D2R);
+  if (o.sym === 'cone') {
+    c.fillStyle = col; c.beginPath(); c.moveTo(0, -r); c.lineTo(r * 0.85, r * 0.75); c.lineTo(-r * 0.85, r * 0.75); c.closePath(); c.fill();
+    c.strokeStyle = '#fff'; c.lineWidth = Math.max(1, r * 0.12); c.beginPath(); c.moveTo(-r * 0.4, 0); c.lineTo(r * 0.4, 0); c.stroke();
+  } else if (o.sym === 'disc') {
+    c.fillStyle = col; c.beginPath(); c.ellipse(0, 0, r * 0.8, r * 0.55, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(0, 0, r * 0.25, r * 0.17, 0, 0, 7); c.fill();
+  } else {
+    roundRect(c, -r, -r, 2 * r, 2 * r, r * 0.35); c.fillStyle = 'rgba(255,255,255,.95)'; c.fill();
+    c.lineWidth = Math.max(1, r * 0.14); c.strokeStyle = col; c.stroke();
+    c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `800 ${r * (d.gl.length > 2 ? 0.72 : d.gl.length > 1 ? 0.95 : 1.25)}px "Segoe UI Symbol",system-ui,Arial`; c.fillText(d.gl, 0, r * 0.06);
+  }
+  c.restore();
+  if (o.caption) {
+    const fs = Math.max(8, r * 0.55); c.font = `600 ${fs}px system-ui,Arial`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const tw = c.measureText(d.n).width + fs * 0.6, ty = r + fs * 0.9;
+    c.fillStyle = 'rgba(15,23,42,.72)'; roundRect(c, -tw / 2, ty - fs * 0.65, tw, fs * 1.3, fs * 0.4); c.fill();
+    c.fillStyle = '#fff'; c.fillText(d.n, 0, ty);
+  }
+  c.restore();
+}
+
+/* ---------- Canvas, Auswahl & Interaktion ---------- */
+const cv = $('#cv'), cx2 = cv.getContext('2d');
+let dpr = 1, dirty = true;
+const redraw = () => { dirty = true; };
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(h * dpr)); redraw();
+}
+new ResizeObserver(resize).observe($('#stage'));
+function draw() { render(cx2, cv.clientWidth, cv.clientHeight, ui.time, { ui: true, dpr }); }
+
+const toWorld = p => { const q = ui.M.inverse().transformPoint(new DOMPoint(p.x * dpr, p.y * dpr)); return { x: q.x, y: q.y }; };
+const toScreen = w => { const q = ui.M.transformPoint(new DOMPoint(w.x, w.y)); return { x: q.x / dpr, y: q.y / dpr }; };
+const scCss = () => Math.hypot(ui.M.a, ui.M.b) / dpr;
+function dispPos(o) {
+  if (o.type === 'player') return ui.st.p[o.id];
+  if (o.type === 'ball') return ui.ballDrag?.id === o.id ? ui.ballDrag : ui.st.b[o.id];
+  return o;
+}
+function visibleNow() { const ph = phaseOf(ui.time); return doc.objects.filter(o => !o.hidden && stepVisible(o, ph)); }
+function hitObject(p) {
+  const sc = scCss(), list = visibleNow();
+  for (const t of ['ball', 'player', 'symbol']) {
+    for (const o of list.filter(o => o.type === t).reverse()) {
+      const q = dispPos(o); if (!q) continue;
+      const s = toScreen(q), r = (t === 'ball' ? 0.3 : t === 'player' ? 0.5 : 0.45) * (o.size || 1) * sc + 5;
+      if (Math.hypot(s.x - p.x, s.y - p.y) <= r) return o;
+    }
+  }
+  for (const o of list.filter(o => o.type === 'line').reverse()) if (distPoly(p, lineSamples(o).map(toScreen)) <= 8) return o;
+  return null;
+}
+function phaseHandles() {
+  const k = editPhase(); if (!k) return [];
+  const st0 = stateAt(phaseStarts()[k - 1]), s = doc.steps[k - 1], r = [];
+  for (const id in s.moves) {
+    const e = moveEnds(k, id, st0); if (!e || e.o.hidden || dist(e.S, e.E) < 0.4) continue;
+    r.push({ id, o: e.o, S: e.S, E: e.E, pt: handlePt(e.S, e.E, e.m.bend) });
+  }
+  return r;
+}
+function hitHandle(p) {
+  const ph = phaseOf(ui.time);
+  for (const o of selObjs()) if (o.type === 'line' && !o.locked && !o.hidden && stepVisible(o, ph))
+    for (let i = 0; i < o.pts.length; i++) if (dist(toScreen(o.pts[i]), p) <= 11) return { type: 'lpt', o, i };
+  for (const h of phaseHandles()) if (dist(toScreen(h.pt), p) <= 11) return { type: 'bend', ...h };
+  return null;
+}
+function expandGroups(set) {
+  const gs = new Set(doc.objects.filter(o => set.has(o.id) && o.group).map(o => o.group));
+  for (const o of doc.objects) if (o.group && gs.has(o.group)) set.add(o.id);
+  return set;
+}
+function setSel(ids) { ui.sel = expandGroups(new Set(ids)); renderProps(); renderObjList(); renderTracks(); redraw(); }
+
+function setMove(k, id, x, y) {
+  const s = doc.steps[k - 1], S = stateAt(phaseStarts()[k - 1]).p[id];
+  if (!S) return;
+  if (Math.hypot(x - S.x, y - S.y) < 0.15) { delete s.moves[id]; return; }
+  s.moves[id] = { t0: 0, t1: 1, ease: 'smooth', bend: 0, jump: false, ...(s.moves[id] || {}), x, y };
+}
+const inGoal = P => (P.x > 39.3 || P.x < 0.7) && P.y > 8.2 && P.y < 11.8;
+function nearestPlayer(P, st, maxD, exclude) {
+  let best = null, bd = maxD;
+  for (const o of players()) { if (o.hidden || o.id === exclude) continue; const q = st.p[o.id]; if (!q) continue; const d = dist(q, P); if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+function dropBall(k, id, P) {
+  const s = doc.steps[k - 1], a = phaseStarts(), st0 = stateAt(a[k - 1]), B = st0.b[id], end = stateAt(a[k]);
+  const old = s.moves[id];
+  const pl = nearestPlayer(P, end, 1.0);
+  const base = { t0: 0.3, t1: 0.75, ease: 'linear', bend: 0, ...(old || {}) };
+  if (pl && pl.id === B.holder) delete s.moves[id];
+  else if (pl) s.moves[id] = { ...base, kind: 'pass', target: pl.id, x: P.x, y: P.y };
+  else if (inGoal(P)) s.moves[id] = { ...base, kind: 'shot', target: null, x: P.x, y: P.y };
+  else if (!B.holder && dist(P, B) < 0.25) delete s.moves[id];
+  else s.moves[id] = { ...base, kind: 'free', target: null, x: P.x, y: P.y };
+}
+
+let drag = null, spaceDown = false;
+const pointers = new Map();
+let pinch = null;
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId);
+  const sp = { x: e.offsetX, y: e.offsetY };
+  pointers.set(e.pointerId, sp);
+  if (pointers.size === 2) { // Pinch-Zoom
+    if (drag && drag.type === 'draw') doc.objects = doc.objects.filter(o => o !== drag.o);
+    drag = null; ui.box = null; ui.ballDrag = null;
+    const [a, b] = [...pointers.values()];
+    pinch = { d0: dist(a, b), z0: ui.zoom, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+    pinch.world = toWorld(pinch.mid); return;
+  }
+  if (ui.playing) pause();
+  const wp = toWorld(sp);
+  if (e.button === 1 || e.button === 2 || ui.tool === 'pan' || spaceDown) { drag = { type: 'pan', sx: sp.x, sy: sp.y, px: ui.panX, py: ui.panY }; return; }
+  const tool = ui.tool;
+  if (tool === 'select') {
+    const h = hitHandle(sp);
+    if (h) { drag = { ...h, moved: false }; return; }
+    const o = hitObject(sp);
+    if (o) {
+      if (e.shiftKey || e.ctrlKey || e.metaKey) { const s = new Set(ui.sel); if (s.has(o.id)) s.delete(o.id); else s.add(o.id); setSel(s); }
+      else if (!ui.sel.has(o.id)) setSel([o.id]);
+      if (ui.step > 0 && !atPhaseEnd()) { ui.time = phaseStarts()[ui.step]; draw(); }
+      const items = selObjs().filter(x => !x.locked && !x.hidden).map(x => {
+        const d = dispPos(x) || x; return { o: x, x: d.x, y: d.y, pts: x.pts && x.pts.map(q => ({ ...q })) };
+      });
+      drag = { type: 'move', sp, w0: wp, items, moved: false };
+    } else {
+      if (!(e.shiftKey || e.ctrlKey)) setSel([]);
+      drag = { type: 'box', a: sp, add: e.shiftKey || e.ctrlKey };
+    }
+    return;
+  }
+  const stepId = curPhase()?.id || null;
+  if (tool.startsWith('line:')) {
+    const l = mkLine(tool.slice(5), [wp, { ...wp }], stepId); doc.objects.push(l);
+    drag = { type: 'draw', o: l }; return;
+  }
+  if (tool === 'addA' || tool === 'addD') {
+    const t = tool === 'addA' ? 'A' : 'D', p = mkPlayer(t, '', wp.x, wp.y, nextNum(t));
+    doc.objects.push(p); setSel([p.id]); commit(); return;
+  }
+  if (tool === 'ball') {
+    const pl = nearestPlayer(wp, ui.st, 0.9), b = mkBall(wp.x, wp.y, ui.step === 0 && pl ? pl.id : null);
+    doc.objects.push(b); setSel([b.id]); commit(); return;
+  }
+  if (tool.startsWith('sym:')) { const s = mkSymbol(tool.slice(4), wp.x, wp.y, stepId); doc.objects.push(s); setSel([s.id]); commit(); }
+});
+cv.addEventListener('pointermove', e => {
+  const sp = { x: e.offsetX, y: e.offsetY };
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, sp);
+  if (pinch && pointers.size === 2) {
+    const [a, b] = [...pointers.values()], mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    ui.zoom = clamp(pinch.z0 * dist(a, b) / pinch.d0, 0.4, 8); draw();
+    const q = toScreen(pinch.world); ui.panX += mid.x - q.x; ui.panY += mid.y - q.y; redraw(); return;
+  }
+  if (!drag) { cv.style.cursor = ui.tool === 'select' ? (hitHandle(sp) || hitObject(sp) ? 'move' : 'default') : ui.tool === 'pan' ? 'grab' : 'crosshair'; return; }
+  const wp = toWorld(sp);
+  if (drag.type === 'pan') { ui.panX = drag.px + sp.x - drag.sx; ui.panY = drag.py + sp.y - drag.sy; redraw(); return; }
+  if (drag.type === 'box') { ui.box = { a: { x: Math.min(drag.a.x, sp.x), y: Math.min(drag.a.y, sp.y) }, b: { x: Math.max(drag.a.x, sp.x), y: Math.max(drag.a.y, sp.y) } }; redraw(); return; }
+  if (drag.type === 'draw') {
+    const pts = drag.o.pts;
+    if (drag.o.kind === 'free') { if (dist(pts[pts.length - 1], wp) > 0.25) pts.push(wp); else pts[pts.length - 1] = wp; }
+    else pts[pts.length - 1] = wp;
+    redraw(); return;
+  }
+  if (drag.type === 'lpt') { drag.o.pts[drag.i] = wp; drag.moved = true; redraw(); return; }
+  if (drag.type === 'bend') {
+    const s = curPhase(); if (s && s.moves[drag.id]) { s.moves[drag.id].bend = bendFrom(drag.S, drag.E, wp); drag.moved = true; redraw(); }
+    return;
+  }
+  if (drag.type === 'move') {
+    if (!drag.moved && dist(sp, drag.sp) < 3) return;
+    drag.moved = true;
+    const dx = wp.x - drag.w0.x, dy = wp.y - drag.w0.y, k = editPhase();
+    for (const it of drag.items) {
+      const o = it.o;
+      if (o.type === 'line') o.pts = it.pts.map(q => ({ x: q.x + dx, y: q.y + dy }));
+      else if (o.type === 'symbol') { o.x = it.x + dx; o.y = it.y + dy; }
+      else if (k) {
+        if (o.type === 'player') setMove(k, o.id, it.x + dx, it.y + dy);
+        else if (o.type === 'ball' && drag.items.length === 1) ui.ballDrag = { id: o.id, x: it.x + dx, y: it.y + dy };
+      } else if (ui.step === 0) {
+        o.x = it.x + dx; o.y = it.y + dy;
+        if (o.type === 'ball') o.holder = null;
+      }
+    }
+    redraw();
+  }
+});
+function endPointer(e) {
+  pointers.delete(e.pointerId);
+  if (pinch) { if (pointers.size < 2) { pinch = null; drag = null; } return; }
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.type === 'box') {
+    if (ui.box) {
+      const { a, b } = ui.box, inR = q => { const s = toScreen(q); return s.x >= a.x && s.x <= b.x && s.y >= a.y && s.y <= b.y; };
+      const ids = visibleNow().filter(o => o.type === 'line' ? o.pts.some(inR) : dispPos(o) && inR(dispPos(o))).map(o => o.id);
+      setSel(d.add ? [...ui.sel, ...ids] : ids);
+    }
+    ui.box = null; redraw(); return;
+  }
+  if (d.type === 'draw') {
+    const l = d.o, L = cumLen(l.pts).pop();
+    if (L < 0.4) { doc.objects = doc.objects.filter(o => o !== l); redraw(); return; }
+    if (l.kind === 'curve' && l.pts.length === 2) {
+      const [A, B] = l.pts, len = dist(A, B);
+      l.pts = [A, { x: (A.x + B.x) / 2 - (B.y - A.y) / len * len * 0.22, y: (A.y + B.y) / 2 + (B.x - A.x) / len * len * 0.22 }, B];
+    }
+    if (l.kind === 'free') l.pts = simplify(l.pts, 0.08);
+    setSel([l.id]); commit(); return;
+  }
+  if (d.type === 'move' && d.moved) {
+    const k = editPhase();
+    if (ui.ballDrag && k) { dropBall(k, ui.ballDrag.id, ui.ballDrag); ui.ballDrag = null; }
+    else if (!k && ui.step === 0) for (const it of d.items) if (it.o.type === 'ball') {
+      const pl = nearestPlayer(it.o, ui.st, 0.9);
+      if (pl) it.o.holder = pl.id;
+    }
+    commit(); renderProps(); return;
+  }
+  if ((d.type === 'lpt' || d.type === 'bend') && d.moved) commit();
+  redraw();
+}
+cv.addEventListener('pointerup', endPointer);
+cv.addEventListener('pointercancel', endPointer);
+cv.addEventListener('dblclick', e => {
+  if (ui.tool !== 'select') return;
+  const sp = { x: e.offsetX, y: e.offsetY }, h = hitHandle(sp);
+  if (h && h.type === 'lpt') { if (h.o.pts.length > 2) { h.o.pts.splice(h.i, 1); commit(); } return; }
+  if (h && h.type === 'bend') { const s = curPhase(); if (s.moves[h.id]) { s.moves[h.id].bend = 0; commit(); } return; }
+  const o = hitObject(sp);
+  if (o && o.type === 'line' && !o.locked) {
+    const wp = toWorld(sp); let bi = 1, bd = 1e9;
+    for (let i = 1; i < o.pts.length; i++) { const dd = distSeg(wp, o.pts[i - 1], o.pts[i]); if (dd < bd) { bd = dd; bi = i; } }
+    o.pts.splice(bi, 0, wp); setSel([o.id]); commit();
+  }
+});
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt({ x: e.offsetX, y: e.offsetY }, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+function zoomAt(sp, f) {
+  const w = toWorld(sp); ui.zoom = clamp(ui.zoom * f, 0.4, 8); draw();
+  const q = toScreen(w); ui.panX += sp.x - q.x; ui.panY += sp.y - q.y; redraw(); saveUI();
+}
+function simplify(pts, eps) { // Ramer-Douglas-Peucker
+  if (pts.length < 3) return pts;
+  let idx = 0, md = 0;
+  for (let i = 1; i < pts.length - 1; i++) { const d = distSeg(pts[i], pts[0], pts[pts.length - 1]); if (d > md) { md = d; idx = i; } }
+  if (md <= eps) return [pts[0], pts[pts.length - 1]];
+  return simplify(pts.slice(0, idx + 1), eps).slice(0, -1).concat(simplify(pts.slice(idx), eps));
+}
+
+/* ---------- Objekt-Operationen ---------- */
+function removeObjects(ids) {
+  const set = new Set(ids);
+  const st = initState();
+  for (const o of doc.objects) if (o.type === 'ball' && set.has(o.holder)) { const h = st.p[o.holder]; if (h) { o.x = h.x + HELD.x; o.y = h.y + HELD.y; } o.holder = null; }
+  for (const s of doc.steps) for (const id of Object.keys(s.moves)) {
+    const m = s.moves[id];
+    if (set.has(id)) delete s.moves[id];
+    else if (m.kind === 'pass' && set.has(m.target)) { m.kind = 'free'; m.target = null; }
+  }
+  doc.objects = doc.objects.filter(o => !set.has(o.id));
+  for (const id of ids) ui.sel.delete(id);
+}
+function deleteSel() { const ids = selObjs().filter(o => !o.locked).map(o => o.id); if (!ids.length) return; removeObjects(ids); setSel([]); commit(); }
+function duplicateSel() {
+  const gmap = {}, ids = [];
+  for (const o of selObjs()) {
+    const c = JSON.parse(JSON.stringify(o)); c.id = uid(); c.locked = false;
+    if (c.group) c.group = gmap[c.group] || (gmap[c.group] = uid());
+    if (c.pts) c.pts = c.pts.map(q => ({ x: q.x + 1, y: q.y + 1 })); else { c.x += 1; c.y += 1; }
+    if (c.type === 'player') c.num = nextNum(c.team);
+    if (c.type === 'ball') { const st = ui.st?.b[o.id]; if (st) { c.x = st.x + 1; c.y = st.y + 1; } c.holder = null; }
+    doc.objects.push(c); ids.push(c.id);
+  }
+  if (ids.length) { setSel(ids); commit(); }
+}
+
+/* ---------- Verlauf (Rückgängig) & Speichern ---------- */
+let hist = [], hi = -1;
+function commit() {
+  const s = JSON.stringify(doc);
+  if (s !== hist[hi]) { hist = hist.slice(0, hi + 1); hist.push(s); if (hist.length > 150) hist.shift(); hi = hist.length - 1; }
+  try { localStorage.setItem('tb-doc', s); } catch (e) { }
+  updateUndo(); renderObjList(); renderTimeline(); redraw();
+}
+function loadDoc(d, keepHist) {
+  doc = d; ui.sel = new Set(); ui.time = 0; ui.step = 0; ui.playing = false;
+  if (!keepHist) { hist = []; hi = -1; }
+  commit(); renderProps();
+}
+function undo() { if (hi > 0) { hi--; doc = JSON.parse(hist[hi]); afterHist(); } }
+function redo() { if (hi < hist.length - 1) { hi++; doc = JSON.parse(hist[hi]); afterHist(); } }
+function afterHist() {
+  ui.sel = new Set([...ui.sel].filter(id => byId(id)));
+  if (ui.step > doc.steps.length) ui.step = doc.steps.length;
+  ui.time = Math.min(ui.time, total());
+  localStorage.setItem('tb-doc', hist[hi]); updateUndo(); renderAll();
+}
+function updateUndo() { $('#bUndo').disabled = hi <= 0; $('#bRedo').disabled = hi >= hist.length - 1; }
+function saveUI() { localStorage.setItem('tb-ui', JSON.stringify({ view: ui.view, rot: ui.rot, label: ui.label, names: ui.names, paths: ui.paths, ghost: ui.ghost, speed: ui.speed, loop: ui.loop, camera: ui.camera })); }
+
+/* ---------- Wiedergabe ---------- */
+function play() {
+  if (!doc.steps.length) return toast('Erst eine Phase anlegen (unten „＋ Phase“).');
+  if (ui.time >= total() - 1e-6) ui.time = 0;
+  ui.playing = true; ui.ballDrag = null; $('#tPlay').textContent = '⏸';
+}
+function pause() { ui.playing = false; $('#tPlay').textContent = '▶'; renderTimeline(); renderProps(); redraw(); }
+function seek(T) { ui.time = clamp(T, 0, total()); const s = phaseOf(ui.time); if (s !== ui.step) { ui.step = s; renderTimeline(); renderProps(); } updateHead(); redraw(); }
+function selectStep(k) { if (ui.playing) pause(); ui.step = k; ui.time = phaseStarts()[k] || 0; renderTimeline(); renderProps(); redraw(); }
+let lastTs = null;
+function tick(ts) {
+  if (ui.playing) {
+    if (lastTs != null) {
+      ui.time += (ts - lastTs) / 1000 * ui.speed;
+      const tot = total();
+      if (ui.time >= tot) { if (ui.loop && tot > 0) ui.time = ui.time % tot; else { ui.time = tot; pause(); } }
+      const s = phaseOf(ui.time); if (s !== ui.step) { ui.step = s; renderTimeline(); renderProps(); }
+      updateHead();
+    }
+    lastTs = ts; dirty = true;
+  } else lastTs = null;
+  if (dirty) { dirty = false; draw(); }
+  requestAnimationFrame(tick);
+}
+
+/* ---------- Zeitachse ---------- */
+function renderTimeline() {
+  const steps = doc.steps;
+  let h = `<div class="seg base${ui.step === 0 ? ' act' : ''}" data-k="0">Aufstellung</div>`;
+  steps.forEach((s, i) => h += `<div class="seg${ui.step === i + 1 ? ' act' : ''}" data-k="${i + 1}" style="flex:${s.dur} 1 0">${i + 1}. ${esc(s.name)}</div>`);
+  if (!steps.length) h += '<div class="seg" data-k="-1" style="flex:1">＋ Phase anlegen, um Bewegungen zu erstellen</div>';
+  $('#scrub').innerHTML = h + '<div id="head"></div>';
+  const s = curPhase();
+  $('#phctl').innerHTML = (s
+    ? `<b>Phase ${ui.step}</b><input type="text" id="phName" value="${esc(s.name)}" style="width:180px">
+       <span class="muted">Dauer</span><input type="number" id="phDur" min="0.5" max="30" step="0.5" value="${s.dur}" style="width:70px"><span class="muted">s</span>
+       <button id="phLeft" title="Phase nach vorne">◀</button><button id="phRight" title="Phase nach hinten">▶</button>
+       <button id="phDel" class="danger">Phase löschen</button>`
+    : `<span class="muted">Aufstellung = Ausgangsposition. Für Bewegungen eine Phase anlegen, dann Spieler an ihr Ziel ziehen.</span>`)
+    + `<button id="phAdd">＋ Phase</button>`;
+  if (s) {
+    $('#phName').onchange = e => { s.name = e.target.value || `Phase ${ui.step}`; commit(); };
+    $('#phDur').onchange = e => { s.dur = clamp(+e.target.value || 2, 0.5, 30); ui.time = phaseStarts()[ui.step]; commit(); };
+    $('#phDel').onclick = () => {
+      if (Object.keys(s.moves).length && !confirm(`„${s.name}“ mit allen Bewegungen löschen?`)) return;
+      const id = s.id; doc.steps.splice(ui.step - 1, 1);
+      doc.objects = doc.objects.filter(o => o.step !== id);
+      selectStep(Math.min(ui.step, doc.steps.length)); commit();
+    };
+    $('#phLeft').onclick = () => movePhase(-1); $('#phRight').onclick = () => movePhase(1);
+  }
+  $('#phAdd').onclick = addPhase;
+  renderTracks(); updateHead();
+}
+function movePhase(d) {
+  const i = ui.step - 1, j = i + d; if (j < 0 || j >= doc.steps.length) return;
+  [doc.steps[i], doc.steps[j]] = [doc.steps[j], doc.steps[i]]; selectStep(j + 1); commit();
+}
+function addPhase() {
+  const at = ui.step; // nach der aktuellen Phase einfügen
+  doc.steps.splice(at, 0, { id: uid(), name: `Phase ${doc.steps.length + 1}`, dur: 2, moves: {} });
+  selectStep(at + 1); commit(); toast('Phase angelegt – jetzt Spieler an ihr Ziel ziehen.');
+}
+function trackLabel(o, m) {
+  if (o.type === 'ball') {
+    const t = m.kind === 'pass' ? byId(m.target) : null;
+    return m.kind === 'pass' ? `Ball: Pass → ${t ? (t.pos || t.num) : '?'}` : m.kind === 'shot' ? 'Ball: Wurf' : 'Ball: frei';
+  }
+  return `${TEAM[o.team].n.slice(0, 3)} ${o.pos || ''} ${o.num ?? ''}${o.name ? ' ' + o.name : ''}`;
+}
+function renderTracks() {
+  const s = curPhase(), el = $('#tracks');
+  if (!s) { el.innerHTML = ''; return; }
+  const ids = Object.keys(s.moves).filter(id => byId(id));
+  if (!ids.length) { el.innerHTML = '<div class="muted">Noch keine Bewegungen in dieser Phase. Spieler auf dem Feld an ihr Ziel ziehen, Ball auf einen Mitspieler ziehen = Pass.</div>'; return; }
+  el.innerHTML = ids.map(id => {
+    const o = byId(id), m = s.moves[id], col = o.type === 'ball' ? '#ca8a04' : colorOf(o), sel = ui.sel.has(id) ? ' sel' : '';
+    return `<div class="trk"><div class="nm${sel}" data-id="${id}">${esc(trackLabel(o, m))}</div><div class="ln"><div class="bar${sel}" data-id="${id}" style="left:${m.t0 * 100}%;width:${(m.t1 - m.t0) * 100}%;background:${col}"></div><div class="ph"></div></div></div>`;
+  }).join('');
+  el.querySelectorAll('.nm').forEach(n => n.onclick = () => setSel([n.dataset.id]));
+  el.querySelectorAll('.bar').forEach(b => b.addEventListener('pointerdown', e => {
+    e.preventDefault(); if (ui.playing) pause();
+    const m = s.moves[b.dataset.id], ln = b.parentElement.getBoundingClientRect(), br = b.getBoundingClientRect();
+    const mode = e.clientX - br.left < 9 ? 't0' : br.right - e.clientX < 9 ? 't1' : 'mv';
+    const t0 = m.t0, t1 = m.t1, x0 = e.clientX;
+    if (!ui.sel.has(b.dataset.id)) setSel([b.dataset.id]);
+    const mv = ev => {
+      const du = (ev.clientX - x0) / ln.width;
+      if (mode === 't0') m.t0 = clamp(t0 + du, 0, m.t1 - 0.05);
+      else if (mode === 't1') m.t1 = clamp(t1 + du, m.t0 + 0.05, 1);
+      else { const d = clamp(du, -t0, 1 - t1); m.t0 = t0 + d; m.t1 = t1 + d; }
+      const bb = $(`.bar[data-id="${b.dataset.id}"]`); if (bb) { bb.style.left = m.t0 * 100 + '%'; bb.style.width = (m.t1 - m.t0) * 100 + '%'; }
+      redraw();
+    };
+    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); commit(); renderProps(); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up);
+  }));
+  updateHead();
+}
+function updateHead() {
+  const a = phaseStarts(), tot = a[a.length - 1], sc = $('#scrub'), base = sc.querySelector('.base'), head = $('#head');
+  if (base && head) { const bw = base.offsetWidth, W = sc.clientWidth; head.style.left = (bw + (tot ? ui.time / tot : 0) * (W - bw)) + 'px'; }
+  $('#tTime').textContent = `${ui.time.toFixed(1)} / ${tot.toFixed(1)} s`;
+  const s = curPhase(), u = s ? clamp((ui.time - a[ui.step - 1]) / s.dur, 0, 1) : 0;
+  document.querySelectorAll('#tracks .ph').forEach(p => p.style.left = u * 100 + '%');
+}
+(() => { // Scrubber: tippen = Phase wählen, ziehen = Zeitsprung
+  const sc = $('#scrub'); let st = null;
+  const tAt = x => { const r = sc.getBoundingClientRect(), bw = sc.querySelector('.base').offsetWidth; return clamp((x - r.left - bw) / (r.width - bw), 0, 1) * total(); };
+  sc.addEventListener('pointerdown', e => { sc.setPointerCapture(e.pointerId); st = { x: e.clientX, scrub: false, k: e.target.closest('.seg')?.dataset.k }; });
+  sc.addEventListener('pointermove', e => {
+    if (!st) return;
+    if (!st.scrub && Math.abs(e.clientX - st.x) > 4 && doc.steps.length) { st.scrub = true; if (ui.playing) pause(); }
+    if (st.scrub) seek(tAt(e.clientX));
+  });
+  sc.addEventListener('pointerup', () => {
+    if (st && !st.scrub && st.k != null) { if (st.k === '-1') addPhase(); else selectStep(+st.k); }
+    st = null;
+  });
+})();
+
+/* ---------- Seitenleiste: Eigenschaften ---------- */
+const row = (label, html) => `<div class="row"><label>${label}</label>${html}</div>`;
+function stepSelect(cur) { return `<select data-p="step">${opt('', 'immer', cur || '')}${doc.steps.map((s, i) => opt(s.id, `nur Phase ${i + 1}: ${s.name}`, cur || '')).join('')}</select>`; }
+function renderProps() {
+  const el = $('#props'), sel = selObjs();
+  if (!sel.length) {
+    el.innerHTML = `<div class="muted">Nichts ausgewählt. Objekt antippen oder einen Rahmen aufziehen (Mehrfachauswahl).</div>` +
+      (ui.step > 0 ? `<div class="muted" style="margin-top:6px"><b>Phase ${ui.step}</b>: Spieler ziehen = Laufweg · Ball auf Mitspieler = Pass · Ball ins Tor = Wurf · Griffpunkt = Kurve.</div>` : '');
+    return;
+  }
+  const o = sel[0], all = t => sel.every(x => x.type === t);
+  let h = sel.length > 1 ? `<div class="muted">${sel.length} Objekte ausgewählt</div>` : '';
+  if (all('player')) {
+    if (sel.length === 1) {
+      h += row('Mannschaft', `<select data-p="team">${opt('A', 'Angriff', o.team)}${opt('D', 'Abwehr', o.team)}</select>`);
+      h += row('Position', `<select data-p="pos">${POS[o.team].map(p => opt(p, p || '—', o.pos)).join('')}</select>`);
+      h += row('Nummer', `<input type="number" data-p="num" min="1" max="24" value="${o.num ?? ''}" style="width:70px">`);
+      h += row('Name', `<input type="text" data-p="name" value="${esc(o.name)}" placeholder="optional">`);
+    }
+    h += row('Farbe', `<input type="color" data-p="color" value="${colorOf(o)}"> <button data-act="colorReset">Standard</button>`);
+    h += row('Größe', `<input type="range" data-p="size" min="0.6" max="1.8" step="0.05" value="${o.size || 1}">`);
+    h += row('Ausrichtung', `<input type="checkbox" data-p="dir"${o.dir ? ' checked' : ''}> <input type="range" data-p="rot" min="-180" max="180" step="5" value="${o.rot || 0}">`);
+  } else if (all('symbol')) {
+    h += row('Symbol', `<select data-p="sym">${SYM.map(([g, , l]) => `<optgroup label="${g}">${l.map(([k]) => opt(k, SYMK[k].n, o.sym)).join('')}</optgroup>`).join('')}</select>`);
+    h += row('Farbe', `<input type="color" data-p="color" value="${colorOf(o)}"> <button data-act="colorReset">Standard</button>`);
+    h += row('Größe', `<input type="range" data-p="size" min="0.5" max="3" step="0.05" value="${o.size || 1}">`);
+    h += row('Drehung', `<input type="range" data-p="rot" min="-180" max="180" step="5" value="${o.rot || 0}">`);
+    h += row('Beschriftung', `<input type="checkbox" data-p="caption"${o.caption ? ' checked' : ''}>`);
+    h += row('Sichtbar', stepSelect(o.step));
+  } else if (all('line')) {
+    h += row('Art', `<select data-p="kind">${Object.entries(LK).map(([k, v]) => opt(k, v.n.replace(/­/g, ''), o.kind)).join('')}</select>`);
+    h += row('Farbe', `<input type="color" data-p="color" value="${o.color}">`);
+    h += row('Stärke', `<input type="range" data-p="width" min="1" max="7" step="0.5" value="${o.width}">`);
+    h += row('Strich', `<select data-p="dash">${opt('solid', 'durchgezogen', o.dash)}${opt('dashed', 'gestrichelt', o.dash)}${opt('dotted', 'gepunktet', o.dash)}</select>`);
+    h += row('Pfeil', `<select data-p="arrow">${opt('end', 'Pfeil am Ende', o.arrow)}${opt('both', 'Doppelpfeil', o.arrow)}${opt('multi', 'Mehrfachpfeile', o.arrow)}${opt('none', 'ohne Pfeil', o.arrow)}</select>`);
+    h += row('Form', `<select data-p="style">${opt('single', 'einfach', o.style)}${opt('double', 'doppelt (Verschiebung)', o.style)}${opt('zigzag', 'Zickzack (Dribbling)', o.style)}</select>`);
+    h += row('Kurvenverlauf', `<input type="checkbox" data-p="smooth"${o.smooth ? ' checked' : ''}> <span class="muted">weich durch die Punkte</span>`);
+    h += row('Sichtbar', stepSelect(o.step));
+    h += `<div class="muted">Punkte ziehen · Doppelklick auf Linie = Punkt hinzufügen · Doppelklick auf Punkt = entfernen</div>`;
+  } else if (all('ball')) {
+    h += row('Farbe', `<input type="color" data-p="color" value="${colorOf(o)}"> <button data-act="colorReset">Standard</button>`);
+    if (sel.length === 1 && ui.step === 0) h += row('Ballbesitz', `<select data-p="holder">${opt('', '— frei —', o.holder || '')}${players().map(p => opt(p.id, `${TEAM[p.team].n} ${p.pos || ''} ${p.num}`, o.holder || '')).join('')}</select>`);
+  }
+  // Bewegung in der aktuellen Phase
+  const s = curPhase();
+  if (s && sel.length === 1 && (o.type === 'player' || o.type === 'ball')) {
+    const m = s.moves[o.id];
+    h += `<h4 class="sub">Bewegung in Phase ${ui.step}: ${esc(s.name)}</h4>`;
+    if (!m) h += `<div class="muted">${o.type === 'ball' ? 'Ball auf einen Mitspieler ziehen (Pass), ins Tor (Wurf) oder an eine freie Stelle.' : 'Keine Bewegung. Spieler auf dem Feld an sein Ziel ziehen.'}</div>`;
+    else {
+      if (o.type === 'ball') {
+        h += row('Aktion', `<select data-m="kind">${opt('pass', 'Pass', m.kind)}${opt('shot', 'Wurf', m.kind)}${opt('free', 'frei (Abpraller, Ballverlust …)', m.kind)}</select>`);
+        if (m.kind === 'pass') h += row('Empfänger', `<select data-m="target">${players().filter(p => p.id !== stateAt(phaseStarts()[ui.step - 1]).b[o.id]?.holder).map(p => opt(p.id, `${TEAM[p.team].n} ${p.pos || ''} ${p.num}`, m.target)).join('')}</select>`);
+      }
+      h += row('Start', `<input type="range" data-m="t0" min="0" max="95" step="1" value="${Math.round(m.t0 * 100)}"><span class="muted" style="width:34px">${Math.round(m.t0 * 100)}%</span>`);
+      h += row('Ende', `<input type="range" data-m="t1" min="5" max="100" step="1" value="${Math.round(m.t1 * 100)}"><span class="muted" style="width:34px">${Math.round(m.t1 * 100)}%</span>`);
+      h += row('Tempo', `<select data-m="ease">${Object.entries(EASE_N).map(([k, v]) => opt(k, v, m.ease)).join('')}</select>`);
+      if (o.type === 'player') h += row('Sprung', `<input type="checkbox" data-m="jump"${m.jump ? ' checked' : ''}> <span class="muted">Sprung-/Wurfbewegung</span>`);
+      h += `<div class="btns"><button data-act="bendReset">Weg gerade</button><button data-act="moveDel" class="danger">Bewegung entfernen</button></div>`;
+    }
+  }
+  const locked = sel.every(x => x.locked), grouped = sel.some(x => x.group);
+  h += `<h4 class="sub">Aktionen</h4><div class="btns">
+    <button data-act="dup">Duplizieren</button>
+    ${sel.length > 1 ? '<button data-act="group">Gruppieren</button>' : ''}${grouped ? '<button data-act="ungroup">Gruppe lösen</button>' : ''}
+    <button data-act="lock">${locked ? 'Entsperren' : 'Sperren'}</button>
+    <button data-act="hide">Ausblenden</button>
+    <button data-act="del" class="danger">Löschen</button></div>`;
+  el.innerHTML = h;
+  el.querySelectorAll('[data-p]').forEach(inp => {
+    const live = inp.type === 'range' || inp.type === 'color';
+    inp.addEventListener(live ? 'input' : 'change', () => { for (const x of selObjs()) setProp(x, inp.dataset.p, inp); redraw(); if (!live) { commit(); if (['team', 'kind', 'dir'].includes(inp.dataset.p)) renderProps(); } });
+    if (live) inp.addEventListener('change', () => commit());
+  });
+  el.querySelectorAll('[data-m]').forEach(inp => {
+    const live = inp.type === 'range';
+    inp.addEventListener(live ? 'input' : 'change', () => {
+      const m = curPhase()?.moves[o.id]; if (!m) return; const k = inp.dataset.m;
+      if (k === 't0') m.t0 = Math.min(+inp.value / 100, m.t1 - 0.05);
+      else if (k === 't1') m.t1 = Math.max(+inp.value / 100, m.t0 + 0.05);
+      else if (k === 'jump') m.jump = inp.checked;
+      else if (k === 'kind') { m.kind = inp.value; if (m.kind === 'pass' && !m.target) { const p = nearestPlayer(m, stateAt(phaseStarts()[ui.step]), 99); m.target = p?.id || null; } if (m.kind !== 'pass') m.target = null; }
+      else m[k] = inp.value;
+      if (live) { inp.nextElementSibling.textContent = Math.round((k === 't0' ? m.t0 : m.t1) * 100) + '%'; renderTracks(); }
+      redraw(); if (!live) { commit(); renderProps(); }
+    });
+    if (live) inp.addEventListener('change', () => { commit(); renderProps(); });
+  });
+  el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => action(b.dataset.act));
+}
+function setProp(o, k, inp) {
+  const v = inp.type === 'checkbox' ? inp.checked : inp.value;
+  switch (k) {
+    case 'num': o.num = clamp(parseInt(v) || 1, 1, 24); break;
+    case 'size': case 'rot': case 'width': o[k] = +v; break;
+    case 'team': o.team = v; if (!POS[v].includes(o.pos)) o.pos = ''; break;
+    case 'kind': { const d = LK[v]; o.kind = v; o.dash = d.dash; o.arrow = d.arrow; o.style = d.style || 'single'; o.smooth = !!d.smooth; if (d.color) o.color = d.color; break; }
+    case 'step': o.step = v || null; break;
+    case 'holder': o.holder = v || null; break;
+    default: o[k] = v;
+  }
+}
+function action(a) {
+  const sel = selObjs(), s = curPhase();
+  if (a === 'del') return deleteSel();
+  if (a === 'dup') return duplicateSel();
+  if (a === 'colorReset') sel.forEach(o => o.color = null);
+  if (a === 'group') { const gid = uid(); sel.forEach(o => o.group = gid); }
+  if (a === 'ungroup') sel.forEach(o => o.group = null);
+  if (a === 'lock') { const l = !sel.every(o => o.locked); sel.forEach(o => o.locked = l); }
+  if (a === 'hide') { sel.forEach(o => o.hidden = true); ui.sel.clear(); }
+  if (a === 'bendReset' && s) sel.forEach(o => s.moves[o.id] && (s.moves[o.id].bend = 0));
+  if (a === 'moveDel' && s) sel.forEach(o => delete s.moves[o.id]);
+  commit(); renderProps();
+}
+function objName(o) {
+  if (o.type === 'player') return `${TEAM[o.team].n} ${o.pos || '–'} · ${o.num}${o.name ? ' · ' + o.name : ''}`;
+  if (o.type === 'ball') return 'Ball';
+  if (o.type === 'symbol') return 'Symbol: ' + (SYMK[o.sym]?.n || o.sym);
+  return 'Linie: ' + LK[o.kind].n.replace(/­/g, '');
+}
+function renderObjList() {
+  const el = $('#objlist');
+  el.innerHTML = doc.objects.map(o => `<div class="it${ui.sel.has(o.id) ? ' sel' : ''}${o.hidden ? ' hid' : ''}" data-id="${o.id}">
+    <span>${esc(objName(o))}</span><button data-a="vis" title="Ein-/Ausblenden">${o.hidden ? '○' : '◉'}</button><button data-a="lock" title="Sperren">${o.locked ? '🔒' : '🔓'}</button></div>`).join('') || '<div class="muted">Keine Objekte</div>';
+  el.querySelectorAll('.it').forEach(it => {
+    const o = byId(it.dataset.id);
+    it.querySelector('span').onclick = () => { if (o.hidden) return; setSel([o.id]); };
+    it.querySelector('[data-a=vis]').onclick = () => { o.hidden = !o.hidden; if (o.hidden) ui.sel.delete(o.id); commit(); renderProps(); };
+    it.querySelector('[data-a=lock]').onclick = () => { o.locked = !o.locked; commit(); renderProps(); };
+  });
+}
+
+/* ---------- Werkzeuge & Symbole ---------- */
+const TOOLS = [
+  ['h', 'Werkzeug'], ['select', '↖', 'Auswahl'], ['pan', '✋', 'Hand'],
+  ['h', 'Spieler'], ['addA', '<span style="color:#60a5fa">●</span>', '+ Angriff'], ['addD', '<span style="color:#f87171">●</span>', '+ Abwehr'], ['ball', '<span style="color:#facc15">●</span>', 'Ball'],
+  ['h', 'Linien'], ...Object.entries(LK).map(([k, v]) => ['line:' + k, v.i, v.n]),
+];
+const HINTS = {
+  select: 'Ziehen = verschieben · Rahmen aufziehen = Mehrfachauswahl · Shift/Strg = hinzufügen · Doppelklick auf Linie = Punkt',
+  pan: 'Ziehen verschiebt das Spielfeld · Mausrad / zwei Finger = Zoom',
+  addA: 'Aufs Feld tippen: Angriffsspieler einfügen', addD: 'Aufs Feld tippen: Abwehrspieler einfügen',
+  ball: 'Aufs Feld tippen: Ball einfügen (auf einen Spieler = Ballbesitz)',
+  line: 'Auf dem Feld ziehen, um zu zeichnen', sym: 'Aufs Feld tippen, um das Symbol zu platzieren',
+};
+function renderTools() {
+  $('#tools').innerHTML = TOOLS.map(t => t[0] === 'h' ? `<h4>${t[1]}</h4>` : `<button data-tool="${t[0]}" class="${ui.tool === t[0] ? 'act' : ''}" title="${t[2].replace(/­/g, '')}"><b>${t[1]}</b>${t[2]}</button>`).join('');
+  $('#tools').querySelectorAll('button').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+  $('#symbols').innerHTML = SYM.map(([g, col, list]) => `<h4 class="sub">${g}</h4><div class="symgrid">${list.map(([k, n, gl]) => `<button data-sym="${k}" class="${ui.tool === 'sym:' + k || (k === 'ball' && ui.tool === 'ball') ? 'act' : ''}"><b style="color:${col === '#111827' ? '#e5e7eb' : col}">${gl}</b>${n}</button>`).join('')}</div>`).join('');
+  $('#symbols').querySelectorAll('button').forEach(b => b.onclick = () => setTool(b.dataset.sym === 'ball' ? 'ball' : 'sym:' + b.dataset.sym));
+  updateHint();
+}
+function setTool(t) { ui.tool = t; renderTools(); }
+function updateHint() {
+  const t = ui.tool, k = t.startsWith('line:') ? 'line' : t.startsWith('sym:') ? 'sym' : t;
+  let h = HINTS[k] || '';
+  if (ui.step > 0 && t === 'select') h = `<b>Phase ${ui.step}</b>: Spieler ans Ziel ziehen = Laufweg · Ball auf Mitspieler = Pass, ins Tor = Wurf · weißen Griffpunkt ziehen = Kurve`;
+  $('#hint').innerHTML = h;
+}
+
+/* ---------- Spielsysteme ---------- */
+const customSystems = () => { try { return JSON.parse(localStorage.getItem('tb-systems') || '[]'); } catch (e) { return []; } };
+function renderSystems() {
+  const cs = customSystems();
+  const fill = (sel, team, base) => {
+    const own = cs.filter(s => s.team === team);
+    $(sel).innerHTML = `<optgroup label="Vorlagen">${Object.keys(base).map(k => opt('t:' + k, k)).join('')}</optgroup>` +
+      (own.length ? `<optgroup label="Eigene Systeme">${own.map(s => opt('c:' + s.id, '★ ' + s.name)).join('')}</optgroup>` : '');
+  };
+  fill('#selAtt', 'A', ATTACK); fill('#selDef', 'D', DEFENSE);
+}
+function applySystem(team) {
+  const v = $(team === 'A' ? '#selAtt' : '#selDef').value; let list;
+  if (v.startsWith('t:')) list = (team === 'A' ? ATTACK : DEFENSE)[v.slice(2)];
+  else list = customSystems().find(s => 'c:' + s.id === v)?.players;
+  if (!list) return;
+  const hasMoves = doc.steps.some(s => players().some(p => p.team === team && s.moves[p.id]));
+  if (hasMoves && !confirm('Die bisherigen Spieler dieser Mannschaft und ihre Bewegungen werden ersetzt. Fortfahren?')) return;
+  placeTeam(team, list); selectStep(0); setSel([]); commit();
+}
+function saveSystem(team) {
+  const ps = players().filter(p => p.team === team);
+  if (!ps.length) return toast('Keine Spieler dieser Mannschaft auf dem Feld.');
+  const name = prompt(`Name für das eigene ${TEAM[team].n}ssystem:`, ''); if (!name) return;
+  const cs = customSystems();
+  cs.push({ id: uid(), name, team, players: ps.map(p => ({ pos: p.pos, x: +p.x.toFixed(2), y: +p.y.toFixed(2), num: p.num, name: p.name, color: p.color })) });
+  localStorage.setItem('tb-systems', JSON.stringify(cs)); renderSystems(); toast('System gespeichert');
+}
+function deleteSystem() {
+  const v = [$('#selAtt').value, $('#selDef').value].find(x => x.startsWith('c:'));
+  if (!v) return toast('Erst ein eigenes System (★) auswählen.');
+  const cs = customSystems(), s = cs.find(x => 'c:' + x.id === v);
+  if (!s || !confirm(`Eigenes System „${s.name}“ löschen?`)) return;
+  localStorage.setItem('tb-systems', JSON.stringify(cs.filter(x => x !== s))); renderSystems();
+}
+
+/* ---------- Bibliothek & Dateien ---------- */
+const lib = () => { try { return JSON.parse(localStorage.getItem('tb-lib') || '[]'); } catch (e) { return []; } };
+function saveToLib() {
+  const L = lib(), name = prompt('Name des Spielzugs / Boards:', doc.name || ''); if (!name) return;
+  doc.name = name;
+  const ex = L.find(x => x.name === name);
+  if (ex && !confirm(`„${name}“ existiert bereits. Überschreiben?`)) return;
+  const entry = { id: ex?.id || uid(), name, date: new Date().toISOString(), doc: JSON.parse(JSON.stringify(doc)) };
+  localStorage.setItem('tb-lib', JSON.stringify(ex ? L.map(x => x === ex ? entry : x) : [...L, entry])); commit(); toast('Gespeichert');
+}
+function openLib() {
+  const L = lib();
+  $('#libList').innerHTML = L.length ? L.map(x => `<div class="lib"><span><b>${esc(x.name)}</b><br><span class="muted">${new Date(x.date).toLocaleString('de-DE')} · ${x.doc.steps.length} Phasen</span></span><button data-l="${x.id}">Öffnen</button><button data-d="${x.id}" class="danger">Löschen</button></div>`).join('') : '<div class="muted">Noch nichts gespeichert. Mit „Speichern“ legst du das aktuelle Board hier ab.</div>';
+  $('#libList').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { const x = lib().find(y => y.id === b.dataset.l); if (x) { loadDoc(JSON.parse(JSON.stringify(x.doc)), true); closeModal('mLib'); renderAll(); } });
+  $('#libList').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const x = lib().find(y => y.id === b.dataset.d); if (x && confirm(`„${x.name}“ löschen?`)) { localStorage.setItem('tb-lib', JSON.stringify(lib().filter(y => y.id !== x.id))); openLib(); } });
+  $('#mLib').classList.add('on');
+}
+function closeModal(id) { $('#' + id).classList.remove('on'); }
+function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+const fname = ext => `${(doc.name || 'taktik').replace(/[^\wäöüÄÖÜß\- ]+/g, '').trim() || 'taktik'}.${ext}`;
+function validDoc(d) { return d && Array.isArray(d.objects) && Array.isArray(d.steps); }
+$('#fileIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (!validDoc(d)) throw 0; loadDoc(d, true); renderAll(); toast('Board geladen'); }
+  catch (err) { alert('Die Datei ist keine gültige Taktikboard-Datei.'); }
+};
+
+/* ---------- Export: Bild, GIF, Video ---------- */
+function expSize(W) { const cw = cv.clientWidth, ch = cv.clientHeight, h = Math.round(W * ch / cw / 2) * 2; return { w: W, h, k: W / cw }; }
+function exportImage(type) {
+  const { w, h, k } = expSize(1920), c = document.createElement('canvas'); c.width = w; c.height = h;
+  render(c.getContext('2d'), w, h, ui.time, { k });
+  c.toBlob(b => download(b, fname(type === 'jpeg' ? 'jpg' : 'png')), 'image/' + type, 0.92);
+}
+let cancelExport = false;
+function busy(txt, v) { $('#busyTxt').textContent = txt; $('#busyBar').value = v; $('#mBusy').classList.add('on'); }
+$('#busyCancel').onclick = () => { cancelExport = true; };
+const nextFrame = () => new Promise(r => setTimeout(r, 0));
+function lzw(idx) {
+  const out = [], clear = 256, eoi = 257; let size = 9, next = 258, cur = 0, nb = 0, dict = new Map();
+  const emit = c => { cur |= c << nb; nb += size; while (nb >= 8) { out.push(cur & 255); cur >>>= 8; nb -= 8; } if (next >= (1 << size) && size < 12) size++; };
+  emit(clear); let pre = idx[0];
+  for (let i = 1; i < idx.length; i++) {
+    const k = idx[i], key = pre * 256 + k, f = dict.get(key);
+    if (f !== undefined) { pre = f; continue; }
+    emit(pre);
+    if (next < 4096) dict.set(key, next++);
+    else { emit(clear); dict.clear(); size = 9; next = 258; }
+    pre = k;
+  }
+  emit(pre); emit(eoi); if (nb > 0) out.push(cur & 255);
+  return Uint8Array.from(out);
+}
+class GifWriter {
+  constructor(w, h, pal) {
+    this.w = w; this.h = h; const b = [...'GIF89a'].map(c => c.charCodeAt(0));
+    b.push(w & 255, w >> 8, h & 255, h >> 8, 0xF7, 0, 0);
+    for (let i = 0; i < 256; i++) { const c = pal[i] || [0, 0, 0]; b.push(c[0], c[1], c[2]); }
+    b.push(0x21, 0xFF, 0x0B, ...[...'NETSCAPE2.0'].map(c => c.charCodeAt(0)), 3, 1, 0, 0, 0);
+    this.parts = [new Uint8Array(b)];
+  }
+  frame(idx, delay) {
+    const w = this.w, h = this.h;
+    this.parts.push(new Uint8Array([0x21, 0xF9, 4, 0x04, delay & 255, delay >> 8, 0, 0, 0x2C, 0, 0, 0, 0, w & 255, w >> 8, h & 255, h >> 8, 0, 8]));
+    const d = lzw(idx), o = new Uint8Array(d.length + Math.ceil(d.length / 255) + 1); let p = 0;
+    for (let i = 0; i < d.length; i += 255) { const n = Math.min(255, d.length - i); o[p++] = n; o.set(d.subarray(i, i + n), p); p += n; }
+    o[p++] = 0; this.parts.push(o.subarray(0, p));
+  }
+  end() { this.parts.push(new Uint8Array([0x3B])); return new Blob(this.parts, { type: 'image/gif' }); }
+}
+function buildPalette(samples) {
+  const hist = new Uint32Array(32768);
+  for (const d of samples) for (let i = 0; i < d.length; i += 8) hist[((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3)]++;
+  const keys = []; for (let k = 0; k < 32768; k++) if (hist[k]) keys.push(k);
+  keys.sort((a, b) => hist[b] - hist[a]);
+  return keys.slice(0, 256).map(k => [((k >> 10) & 31) << 3 | 4, ((k >> 5) & 31) << 3 | 4, (k & 31) << 3 | 4]);
+}
+function quantize(d, pal, cache) {
+  const n = d.length >> 2, idx = new Uint8Array(n);
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const key = ((d[j] >> 3) << 10) | ((d[j + 1] >> 3) << 5) | (d[j + 2] >> 3);
+    let v = cache[key];
+    if (v < 0) {
+      let bd = 1e9; const r = d[j], gg = d[j + 1], b = d[j + 2];
+      for (let p = 0; p < pal.length; p++) { const c = pal[p], dd = (c[0] - r) ** 2 + (c[1] - gg) ** 2 + (c[2] - b) ** 2; if (dd < bd) { bd = dd; v = p; } }
+      cache[key] = v;
+    }
+    idx[i] = v;
+  }
+  return idx;
+}
+async function exportGIF() {
+  const tot = total(); if (!tot) return toast('Keine Phasen vorhanden – erst Bewegungen anlegen.');
+  if (ui.playing) pause();
+  cancelExport = false;
+  const { w, h, k } = expSize(800), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true }), fps = 12, times = [];
+  for (let t = 0; t < tot; t += ui.speed / fps) times.push(t); times.push(tot);
+  busy('GIF: Farben werden ermittelt …', 0); await nextFrame();
+  const samples = [0, 0.25, 0.5, 0.75, 1].map(f => { render(ctx, w, h, tot * f, { k }); return ctx.getImageData(0, 0, w, h).data; });
+  const pal = buildPalette(samples), cache = new Int16Array(32768).fill(-1), gif = new GifWriter(w, h, pal);
+  for (let i = 0; i < times.length; i++) {
+    if (cancelExport) return closeModal('mBusy');
+    render(ctx, w, h, times[i], { k });
+    gif.frame(quantize(ctx.getImageData(0, 0, w, h).data, pal, cache), i === 0 ? 80 : i === times.length - 1 ? 200 : Math.round(100 / fps));
+    if (i % 3 === 0) { busy(`GIF wird erstellt … Bild ${i + 1}/${times.length}`, i / times.length); await nextFrame(); }
+  }
+  closeModal('mBusy'); download(gif.end(), fname('gif'));
+}
+async function exportVideo() {
+  const tot = total(); if (!tot) return toast('Keine Phasen vorhanden – erst Bewegungen anlegen.');
+  if (!window.MediaRecorder) return alert('Dieser Browser unterstützt keine Videoaufnahme. Bitte GIF verwenden.');
+  if (ui.playing) pause();
+  const mime = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+  if (!mime) return alert('Kein unterstütztes Videoformat gefunden. Bitte GIF verwenden.');
+  cancelExport = false;
+  const { w, h, k } = expSize(1280), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d'); render(ctx, w, h, 0, { k });
+  const rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 6e6 }), chunks = [];
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const stopped = new Promise(r => rec.onstop = r);
+  rec.start(200);
+  const hold0 = 0.6, hold1 = 1.2, len = tot / ui.speed + hold0 + hold1, t0 = performance.now();
+  await new Promise(res => {
+    const f = () => {
+      const el = (performance.now() - t0) / 1000;
+      const T = clamp((el - hold0) * ui.speed, 0, tot);
+      render(ctx, w, h, T, { k });
+      busy(`Video wird aufgenommen (${mime.includes('mp4') ? 'MP4' : 'WebM'}) – bitte Tab geöffnet lassen …`, el / len);
+      if (el >= len || cancelExport) res(); else requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  rec.stop(); await stopped; closeModal('mBusy');
+  if (cancelExport) return;
+  download(new Blob(chunks, { type: mime.split(';')[0] }), fname(mime.includes('mp4') ? 'mp4' : 'webm'));
+  if (!mime.includes('mp4')) toast('Dieser Browser kann kein MP4 aufnehmen – Video wurde als WebM gespeichert.');
+}
+
+/* ---------- Allgemeine Oberfläche ---------- */
+function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 2600); }
+function renderAll() { renderTools(); renderSystems(); renderProps(); renderObjList(); renderTimeline(); updateUndo(); redraw(); }
+$('#selView').innerHTML = Object.entries(VIEWS).map(([k, v]) => opt(k, v.n, 'full')).join('');
+$('#selView').onchange = e => { ui.view = e.target.value; ui.zoom = 1; ui.panX = ui.panY = 0; saveUI(); redraw(); };
+$('#bDir').onclick = () => { ui.rot = (ui.rot + 180) % 360; ui.panX = -ui.panX; ui.panY = -ui.panY; saveUI(); redraw(); };
+$('#bRot').onclick = () => { ui.rot = (ui.rot + 90) % 360; ui.panX = ui.panY = 0; saveUI(); redraw(); };
+$('#bZoomIn').onclick = () => zoomAt({ x: cv.clientWidth / 2, y: cv.clientHeight / 2 }, 1.25);
+$('#bZoomOut').onclick = () => zoomAt({ x: cv.clientWidth / 2, y: cv.clientHeight / 2 }, 0.8);
+$('#bFit').onclick = () => { ui.zoom = 1; ui.panX = ui.panY = 0; redraw(); };
+$('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
+$('#bNew').onclick = () => { if (confirm('Neues Board anlegen? Das aktuelle Board bleibt nur erhalten, wenn es in der Bibliothek gespeichert ist.')) { loadDoc(newDoc(true)); renderAll(); } };
+$('#bSave').onclick = saveToLib; $('#bLib').onclick = openLib;
+$('#bPNG').onclick = () => exportImage('png'); $('#bJPG').onclick = () => exportImage('jpeg');
+$('#bGIF').onclick = exportGIF; $('#bVid').onclick = exportVideo;
+$('#bJson').onclick = () => download(new Blob([JSON.stringify(doc, null, 1)], { type: 'application/json' }), fname('json'));
+$('#bImport').onclick = () => $('#fileIn').click();
+$('#bHelp').onclick = () => $('#mHelp').classList.add('on');
+$('#sideToggle').onclick = () => $('#side').classList.toggle('open');
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('pointerdown', e => { if (e.target === m && m.id !== 'mBusy') m.classList.remove('on'); }));
+$('#bAtt').onclick = () => applySystem('A'); $('#bDef').onclick = () => applySystem('D');
+$('#bAttSave').onclick = () => saveSystem('A'); $('#bDefSave').onclick = () => saveSystem('D'); $('#bSysDel').onclick = deleteSystem;
+$('#selLabel').onchange = e => { ui.label = e.target.value; saveUI(); redraw(); };
+$('#chkNames').onchange = e => { ui.names = e.target.checked; saveUI(); redraw(); };
+$('#selPaths').onchange = e => { ui.paths = e.target.value; saveUI(); redraw(); };
+$('#chkGhost').onchange = e => { ui.ghost = e.target.checked; saveUI(); redraw(); };
+$('#tPlay').onclick = () => ui.playing ? pause() : play();
+$('#tStart').onclick = () => { if (ui.playing) pause(); selectStep(0); };
+$('#tEnd').onclick = () => selectStep(doc.steps.length);
+const FRAME = 1 / 25;
+$('#tPrev').onclick = () => { if (ui.playing) pause(); seek(ui.time - FRAME); };
+$('#tNext').onclick = () => { if (ui.playing) pause(); seek(ui.time + FRAME); };
+$('#tSpeed').onchange = e => { ui.speed = +e.target.value; saveUI(); };
+$('#tLoop').onclick = () => { ui.loop = !ui.loop; $('#tLoop').classList.toggle('act', ui.loop); saveUI(); };
+$('#tCam').onchange = e => { ui.camera = e.target.value; saveUI(); redraw(); };
+
+addEventListener('keydown', e => {
+  if (e.target.closest('input,select,textarea')) return;
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+  else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSel(); }
+  else if (mod && e.key.toLowerCase() === 'a') { e.preventDefault(); setSel(visibleNow().map(o => o.id)); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSel(); }
+  else if (e.key === 'Escape') { setSel([]); setTool('select'); document.querySelectorAll('.modal.on').forEach(m => m.id !== 'mBusy' && m.classList.remove('on')); }
+  else if (e.key === ' ') { e.preventDefault(); if (!e.repeat && !drag) spaceDown = true; }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); if (ui.playing) pause(); seek(ui.time - FRAME); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); if (ui.playing) pause(); seek(ui.time + FRAME); }
+});
+// Leertaste: kurz drücken = Play/Pause, gedrückt halten + ziehen = Spielfeld verschieben
+let spacePanned = false;
+addEventListener('keyup', e => {
+  if (e.key !== ' ' || e.target.closest('input,select,textarea')) return;
+  if (!spacePanned) ui.playing ? pause() : play();
+  spaceDown = false; spacePanned = false;
+});
+cv.addEventListener('pointermove', () => { if (spaceDown && drag && drag.type === 'pan') spacePanned = true; });
+
+/* ---------- Selbsttest (index.html#test) ---------- */
+function selftest() {
+  const keep = doc, errs = [], ok = (c, m) => { if (!c) errs.push(m); };
+  try {
+    demoDoc();
+    const f = (t, p) => players().find(o => o.team === t && o.pos === p), RM = f('A', 'RM'), RL = f('A', 'RL'), ball = doc.objects.find(o => o.type === 'ball');
+    const a = phaseStarts();
+    ok(stateAt(0).b[ball.id].holder === RM.id, 'Ball am Anfang bei RM');
+    ok(stateAt(a[1]).b[ball.id].holder === RL.id, 'Pass kommt bei RL an');
+    ok(stateAt(a[2]).b[ball.id].holder === null, 'Wurf: Ball frei');
+    // echte Kreuzung: Laufwege von RM und RL schneiden sich
+    const tr = id => { const r = []; for (let i = 0; i <= 50; i++) r.push(stateAt(a[1] * i / 50).p[id]); return r; };
+    const A = tr(RM.id), B = tr(RL.id); let cross = false;
+    const ccw = (p, q, r) => (r.y - p.y) * (q.x - p.x) > (q.y - p.y) * (r.x - p.x);
+    for (let i = 1; i < A.length; i++) for (let j = 1; j < B.length; j++) if (ccw(A[i - 1], B[j - 1], B[j]) !== ccw(A[i], B[j - 1], B[j]) && ccw(A[i - 1], A[i], B[j - 1]) !== ccw(A[i - 1], A[i], B[j])) cross = true;
+    ok(cross, 'Laufwege kreuzen sich');
+    let minD = 1e9; for (let i = 0; i < A.length; i++) minD = Math.min(minD, dist(A[i], B[i]));
+    ok(minD > 0.5, 'Spieler laufen nicht ineinander (' + minD.toFixed(2) + ' m)');
+    const gw = new GifWriter(2, 2, [[0, 0, 0], [255, 255, 255]]); gw.frame(new Uint8Array([0, 1, 1, 0]), 10);
+    ok(gw.parts[0][0] === 71 && gw.parts[0][5] === 97, 'GIF-Kopf');
+    // LZW über 4096 Codes hinweg
+    const big = new Uint8Array(60000).map((_, i) => (i * 7 + (i >> 5)) & 255); ok(lzw(big).length > 0, 'LZW groß');
+  } catch (e) { errs.push('Fehler: ' + e.message); }
+  doc = keep;
+  console.log(errs.length ? 'SELFTEST FAIL: ' + errs.join(' | ') : 'SELFTEST OK');
+  return errs;
+}
+
+/* ---------- Start ---------- */
+(function init() {
+  try { Object.assign(ui, JSON.parse(localStorage.getItem('tb-ui') || '{}')); } catch (e) { }
+  if (!VIEWS[ui.view]) ui.view = 'full';
+  $('#selView').value = ui.view; $('#selLabel').value = ui.label; $('#chkNames').checked = ui.names; $('#selPaths').value = ui.paths;
+  $('#chkGhost').checked = ui.ghost; $('#tSpeed').value = String(ui.speed); $('#tLoop').classList.toggle('act', ui.loop); $('#tCam').value = ui.camera;
+  let d = null; try { d = JSON.parse(localStorage.getItem('tb-doc') || 'null'); } catch (e) { }
+  loadDoc(validDoc(d) ? d : demoDoc());
+  renderAll(); resize(); requestAnimationFrame(tick);
+  if (location.hash === '#test') selftest();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+})();
+</script>
+</body>
+</html>
