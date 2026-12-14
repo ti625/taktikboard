@@ -150,8 +150,8 @@ progress{width:100%;height:14px;accent-color:#e8b923}
       <summary>Eigenschaften</summary>
       <div id="props"></div>
     </details>
-    <details>
-      <summary>Taktische Symbole</summary>
+    <details open>
+      <summary>Taktische Symbole &amp; Aktionen</summary>
       <div id="symbols"></div>
     </details>
     <details>
@@ -202,7 +202,15 @@ progress{width:100%;height:14px;accent-color:#e8b923}
     <li>Linienwerkzeug wählen und auf dem Feld ziehen. Ausgewählte Linie: Punkte verschieben, <b>Doppelklick</b> auf die Linie fügt einen Punkt hinzu, Doppelklick auf einen Punkt entfernt ihn.</li>
     <li>Symbole rechts unter <b>Taktische Symbole</b> wählen und aufs Feld tippen. Linien und Symbole, die in einer Phase gezeichnet werden, erscheinen nur in dieser Phase.</li>
   </ul>
-  <h3>3. Bewegung (Animation)</h3>
+  <h3>3. Aktionen per Symbol (am schnellsten)</h3>
+  <ul>
+    <li>Rechts unter <b>Taktische Symbole &amp; Aktionen</b> ein Symbol wählen (z. B. Kreuzung) und auf den <b>Spieler tippen</b>, der die Aktion macht. Laufwege, Pass, Wurf und Abwehrreaktion werden automatisch angelegt, das Symbol läuft mit dem Spieler mit.</li>
+    <li>Kreuzung/Positionswechsel: der nächste Mitspieler wird Partner (der Ballführer läuft zuerst). Sperre: zum nächsten Abwehrspieler. Sprungwurf: Sprung + Wurf ins lange Eck + Torwartreaktion.</li>
+    <li>Abwehr: Heraustreten, Absinken, Verschieben (ganze Abwehr zur Ballseite), Doppeln, Blocken, Übergeben … auf den Abwehrspieler tippen. „Begleiten“ folgt dem Laufweg des Angreifers – den also zuerst anlegen.</li>
+    <li>Ball: Pass/Wurf/Ballverlust/Abpraller auf den Spieler tippen, der passt, den Ball bekommt oder gewinnt.</li>
+    <li>Läuft ein Spieler in der Phase schon, kommt die Aktion automatisch in eine neue Phase dahinter. Danach lässt sich alles wie gewohnt nachjustieren.</li>
+  </ul>
+  <h3>4. Bewegung von Hand (Animation)</h3>
   <ul>
     <li>Unten <b>＋ Phase</b> anlegen. In einer Phase zeigt das Feld die <b>Endpositionen</b>: Spieler dorthin ziehen, wo er am Ende der Phase stehen soll – der Laufweg entsteht automatisch.</li>
     <li>Den kleinen <b>Griffpunkt</b> in der Mitte eines Laufwegs ziehen, um den Weg zu biegen (Bogen, Kreuzung hinter dem Mitspieler).</li>
@@ -325,7 +333,7 @@ let doc;
 const ui = {
   tool: 'select', sel: new Set(), step: 0, time: 0, playing: false, loop: false, speed: 1, camera: 'fixed',
   view: 'full', rot: 0, zoom: 1, panX: 0, panY: 0, label: 'pos', names: true, paths: 'cur', ghost: true,
-  M: new DOMMatrix(), st: null, ballDrag: null, box: null,
+  M: new DOMMatrix(), st: null, ballDrag: null, box: null, symAction: true,
 };
 const byId = id => doc.objects.find(o => o.id === id);
 const selObjs = () => doc.objects.filter(o => ui.sel.has(o.id));
@@ -414,7 +422,13 @@ function movePt(S, m, u) {
   if (!m) return { x: S.x, y: S.y, head: null, jump: 0 };
   const a = clamp((u - m.t0) / Math.max(1e-6, m.t1 - m.t0), 0, 1), e = ease(m.ease, a), C = ctrlPt(S, m, m.bend);
   const r = { x: bez(S.x, C.x, m.x, e), y: bez(S.y, C.y, m.y, e), head: null, jump: 0 };
-  if (a > 0 && a < 1) { r.head = Math.atan2(bezD(S.y, C.y, m.y, e), bezD(S.x, C.x, m.x, e)); if (m.jump) r.jump = Math.sin(Math.PI * a); }
+  if (a > 0 && a < 1) {
+    const moving = Math.hypot(m.x - S.x, m.y - S.y) > 0.05;
+    if (moving) r.head = Math.atan2(bezD(S.y, C.y, m.y, e), bezD(S.x, C.x, m.x, e));
+    else if (m.bump) r.head = Math.atan2(m.bump.y, m.bump.x);
+    if (m.jump) r.jump = Math.sin(Math.PI * a);
+    if (m.bump) { const b = Math.sin(Math.PI * a); r.x += m.bump.x * b; r.y += m.bump.y * b; } // Finte: hin und zurück
+  }
   return r;
 }
 function initState() {
@@ -606,8 +620,9 @@ function render(c, w, h, T, o) {
     const st0 = stateAt(phaseStarts()[ek - 1]), s = doc.steps[ek - 1];
     for (const id in s.moves) { const pl = byId(id); if (pl && pl.type === 'player' && !pl.hidden && st0.p[id]) drawPlayer(c, P, sc, pl, st0.p[id], 0.28, rotR); }
   }
-  for (const s of vis) if (s.type === 'symbol') drawSymbol(c, P, sc, s);
+  for (const s of vis) if (s.type === 'symbol' && !s.attach) drawSymbol(c, symPt(s, st, P, sc), sc, s);
   for (const pl of vis) if (pl.type === 'player' && st.p[pl.id]) drawPlayer(c, P, sc, pl, st.p[pl.id], 1, rotR);
+  for (const s of vis) if (s.type === 'symbol' && s.attach) { const q = symPt(s, st, P, sc); if (q) drawSymbol(c, q, sc, s); }
   for (const b of vis) if (b.type === 'ball') {
     let bs = st.b[b.id]; if (o.ui && ui.ballDrag && ui.ballDrag.id === b.id) bs = ui.ballDrag;
     if (bs) drawBall(c, P, sc, b, bs);
@@ -624,7 +639,8 @@ function render(c, w, h, T, o) {
     } else {
       const pos = s.type === 'player' ? st.p[s.id] : s.type === 'ball' ? (ui.ballDrag?.id === s.id ? ui.ballDrag : st.b[s.id]) : s;
       if (!pos) continue;
-      const p = P(pos.x, pos.y), r = (s.type === 'ball' ? 0.3 : 0.5) * (s.size || 1) * sc + 5 * px;
+      const p = s.type === 'symbol' ? symPt(s, st, P, sc) : P(pos.x, pos.y), r = (s.type === 'ball' ? 0.3 : 0.5) * (s.size || 1) * sc + 5 * px;
+      if (!p) continue;
       c.setLineDash([5 * px, 4 * px]); c.beginPath(); c.arc(p.x, p.y, r, 0, 7); c.stroke(); c.setLineDash([]);
     }
   }
@@ -679,8 +695,14 @@ function drawBall(c, P, sc, o, bs) {
   c.arc(p.x + r * 0.9, p.y, r * 0.8, Math.PI - 0.9, Math.PI + 0.9); c.lineWidth = Math.max(0.8, r * 0.1); c.stroke();
   c.restore();
 }
-function drawSymbol(c, P, sc, o) {
-  const d = SYMK[o.sym] || { gl: '?', n: '?' }, p = P(o.x, o.y), r = 0.42 * (o.size || 1) * sc, col = colorOf(o);
+/* Bildschirmposition eines Symbols; gekoppelte Symbole schweben über ihrem Spieler */
+function symPt(o, st, P, sc) {
+  if (!o.attach) return P(o.x, o.y);
+  const pl = byId(o.attach), q = st.p[o.attach]; if (!pl || !q) return null;
+  const p = P(q.x, q.y); return { x: p.x, y: p.y - (0.5 * (pl.size || 1) + 0.42 * (o.size || 1) + 0.1) * sc };
+}
+function drawSymbol(c, p, sc, o) {
+  const d = SYMK[o.sym] || { gl: '?', n: '?' }, r = 0.42 * (o.size || 1) * sc, col = colorOf(o);
   c.save(); c.translate(p.x, p.y);
   c.save(); c.rotate((o.rot || 0) * D2R);
   if (o.sym === 'cone') {
@@ -722,13 +744,18 @@ const scCss = () => Math.hypot(ui.M.a, ui.M.b) / dpr;
 function dispPos(o) {
   if (o.type === 'player') return ui.st.p[o.id];
   if (o.type === 'ball') return ui.ballDrag?.id === o.id ? ui.ballDrag : ui.st.b[o.id];
+  if (o.attach) return ui.st.p[o.attach];
   return o;
 }
 function visibleNow() { const ph = phaseOf(ui.time); return doc.objects.filter(o => !o.hidden && stepVisible(o, ph)); }
 function hitObject(p) {
   const sc = scCss(), list = visibleNow();
+  const PS = (x, y) => toScreen({ x, y });
+  for (const o of list.filter(o => o.type === 'symbol' && o.attach).reverse()) { // schweben über den Spielern
+    const s = symPt(o, ui.st, PS, sc); if (s && Math.hypot(s.x - p.x, s.y - p.y) <= 0.42 * (o.size || 1) * sc + 3) return o;
+  }
   for (const t of ['ball', 'player', 'symbol']) {
-    for (const o of list.filter(o => o.type === t).reverse()) {
+    for (const o of list.filter(o => o.type === t && !o.attach).reverse()) {
       const q = dispPos(o); if (!q) continue;
       const s = toScreen(q), r = (t === 'ball' ? 0.3 : t === 'player' ? 0.5 : 0.45) * (o.size || 1) * sc + 5;
       if (Math.hypot(s.x - p.x, s.y - p.y) <= r) return o;
@@ -784,6 +811,192 @@ function dropBall(k, id, P) {
   else s.moves[id] = { ...base, kind: 'free', target: null, x: P.x, y: P.y };
 }
 
+/* ---------- Aktionen: Symbol auf Spieler tippen erzeugt die Bewegung ----------
+   buildAction rechnet aus der Startaufstellung einer Phase die Laufwege, Pässe und
+   Reaktionen aus. runAction legt sie in der aktuellen Phase an oder – wenn die
+   beteiligten Spieler dort schon laufen – in einer neuen Phase dahinter. */
+const STATIC_SYM = new Set(['pm', 'cone', 'disc', 'ball']);
+const GOAL = { x: 40, y: 10 };
+const unit = (a, b) => { const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1; return { x: dx / L, y: dy / L }; };
+const add = (a, v, s = 1) => ({ x: a.x + v.x * s, y: a.y + v.y * s });
+const midP = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+function goalDist(p) { if (p.y >= 8.5 && p.y <= 11.5) return 40 - p.x; return Math.hypot(40 - p.x, p.y - (p.y < 8.5 ? 8.5 : 11.5)); }
+function onCourt(p) { return { x: clamp(p.x, 0.5, 39.5), y: clamp(p.y, 0.4, 19.6) }; }
+function keepOut(p, d = 6.3) { p = onCourt(p); return goalDist(p) < d ? { x: sixX(p.y, d), y: p.y } : p; } // nicht in den Torraum laufen
+const mv = (E, o = {}) => ({ x: E.x, y: E.y, t0: 0, t1: 1, ease: 'smooth', bend: 0, jump: false, ...o });
+const bm = (kind, target, P, o = {}) => ({ kind, target, x: P.x, y: P.y, t0: 0.3, t1: 0.75, ease: 'linear', bend: 0, ...o });
+function bendAway(S, E, away, amt) { // Weg zur Seite "away" biegen (z. B. hinter dem Mitspieler vorbei)
+  const L = dist(S, E) || 1, n = { x: -(E.y - S.y) / L, y: (E.x - S.x) / L };
+  return (n.x * away.x + n.y * away.y >= 0 ? 1 : -1) * amt;
+}
+function shotCorner(p) { return { x: 40.3, y: p.y < 10 ? 11.1 : 8.9 }; } // langes Eck
+
+function buildAction(key, pl, st0, pm, ex = []) {
+  const P = id => st0.p[id], S = P(pl.id); if (!S) return null;
+  const name = SYMK[key].n, att = pl.team === 'A';
+  const field = t => players().filter(o => o.team === t && o.pos !== 'TW' && !o.hidden && P(o.id));
+  const mates = field(pl.team).filter(o => o.id !== pl.id), opps = field(pl.team === 'A' ? 'D' : 'A');
+  const near = (list, p, ex = []) => { let b = null, bd = 1e9; for (const o of list) { if (ex.includes(o.id)) continue; const d = dist(P(o.id), p); if (d < bd) { bd = d; b = o; } } return b; };
+  const ballId = Object.keys(st0.b)[0], holder = ballId ? st0.b[ballId].holder : null, hObj = holder && byId(holder);
+  const endOf = id => pm[id] ? { x: pm[id].x, y: pm[id].y } : P(id);
+  const M = {}, g = unit(S, GOAL);
+  const fail = t => { toast(t); return null; };
+  if (['pf', 'wf', 'kr', 'dkr', 'ein', 'par', 'sp', 'abr', 'pw', 'db', 'sw'].includes(key) && !att) return fail(`„${name}“ ist eine Angriffsaktion – bitte einen Angriffsspieler antippen.`);
+  if (['ht', 'vs', 'ue', 'bl', 'dp', 'st', 'bg', 'as', 'vg', 'kue', 'bht', 'md'].includes(key) && att) return fail(`„${name}“ ist eine Abwehraktion – bitte einen Abwehrspieler antippen.`);
+  const tw = players().find(o => o.team !== pl.team && o.pos === 'TW' && P(o.id));
+  const shoot = (from, t0, t1) => { const c = shotCorner(from); M[ballId] = bm('shot', null, c, { t0, t1 }); if (tw) M[tw.id] = mv({ x: 39.4, y: 10 + (c.y - 10) * 0.7 }, { t0, t1: Math.min(1, t1 + 0.05), ease: 'brake' }); };
+  let then = null, dur = 2;
+  switch (key) {
+    /* ----- Angriff ----- */
+    case 'pf': { const m = near(mates, S), d = m ? unit(S, P(m.id)) : { x: 0, y: 1 }; M[pl.id] = mv(S, { bump: { x: d.x * 0.9, y: d.y * 0.9 }, t0: 0, t1: 0.6 }); dur = 1.5; break; }
+    case 'wf': M[pl.id] = mv(S, { bump: { x: g.x * 1.0, y: g.y * 1.0 }, t0: 0, t1: 0.6 }); dur = 1.5; break;
+    case 'kr': case 'dkr': {
+      let A = pl, B = near(mates.filter(o => o.pos !== 'KM'), S, ex) || near(mates, S, ex);
+      if (!B) return fail('Kein Mitspieler für die Kreuzung gefunden.');
+      if (holder === B.id) [A, B] = [B, A]; // der Ballführer läuft zuerst
+      const a = P(A.id), b = P(B.id), gA = unit(a, GOAL);
+      const Ea = keepOut(add(add(a, { x: b.x - a.x, y: b.y - a.y }, 0.75), gA, 1.5));
+      const Eb = keepOut(add(add(a, { x: a.x - b.x, y: a.y - b.y }, 0.15), gA, 1.2));
+      M[A.id] = mv(Ea, { t0: 0, t1: 0.9 });
+      M[B.id] = mv(Eb, { t0: 0.3, t1: 1, bend: bendAway(b, Eb, { x: -gA.x, y: -gA.y }, 0.7) }); // hinter dem Ballführer vorbei
+      if (holder === A.id) M[ballId] = bm('pass', B.id, Eb, { t0: 0.55, t1: 0.8 });
+      if (key === 'dkr') then = { key: 'kr', pid: B.id, ex: [A.id] };
+      dur = 2.5; break;
+    }
+    case 'ein': {
+      const ty = S.y + Math.sign(10 - S.y) * Math.min(4, Math.abs(10 - S.y)), E = { x: sixX(ty, 6.3), y: ty };
+      M[pl.id] = mv(E, { bend: bendAway(S, E, unit(midP(S, E), GOAL), 0.8) }); break;
+    }
+    case 'par': {
+      M[pl.id] = mv(keepOut(add(S, g, 2)), { t0: 0, t1: 0.5, ease: 'accel' });
+      const m = near(mates.filter(o => o.pos !== 'KM'), S);
+      if (m) { const q = P(m.id); M[m.id] = mv(keepOut(add(q, unit(q, GOAL), 2)), { t0: 0.45, t1: 0.95, ease: 'accel' }); if (holder === pl.id) M[ballId] = bm('pass', m.id, q, { t0: 0.38, t1: 0.6 }); }
+      dur = 2.5; break;
+    }
+    case 'sp': {
+      const d = near(opps, S); if (!d) return fail('Kein Abwehrspieler für die Sperre gefunden.');
+      const ref = holder && holder !== pl.id ? P(holder) : (near(mates, S) ? P(near(mates, S).id) : { x: 28, y: 10 });
+      M[pl.id] = mv(keepOut(add(P(d.id), unit(P(d.id), ref), 0.75), 6.0), { t0: 0, t1: 0.7 }); break;
+    }
+    case 'abr': {
+      const ty = S.y + (10 - S.y) * 0.35; let E = { x: sixX(ty, 6.1), y: ty };
+      if (dist(E, S) < 1) E = keepOut(add(S, { x: -g.y * Math.sign(10 - S.y || 1), y: g.x * Math.sign(10 - S.y || 1) }, 1.8), 6.1);
+      M[pl.id] = mv(E, { bend: bendAway(S, E, unit(S, GOAL), 0.9), ease: 'accel' }); break;
+    }
+    case 'pw': {
+      const m = near(mates, S); if (!m) return fail('Kein Mitspieler für den Positionswechsel gefunden.');
+      M[pl.id] = mv(P(m.id), { bend: 0.8 }); M[m.id] = mv(S, { t0: 0.1, bend: 0.8 }); dur = 2.5; break;
+    }
+    case 'db': {
+      const ds = opps.slice().sort((a, b) => dist(P(a.id), S) - dist(P(b.id), S)).slice(0, 2);
+      if (ds.length < 2) return fail('Für einen Durchbruch braucht es zwei Abwehrspieler.');
+      const gap = midP(P(ds[0].id), P(ds[1].id));
+      M[pl.id] = mv(keepOut(add(gap, unit(S, gap), 0.7), 6.0), { ease: 'accel' }); dur = 1.6; break;
+    }
+    case 'sw': {
+      M[pl.id] = mv(add(S, g, 1.3), { t0: 0, t1: 0.7, jump: true, ease: 'brake' });
+      if (holder === pl.id) shoot(add(S, g, 1.3), 0.5, 0.8);
+      else toast('Hinweis: Der Spieler hat keinen Ball – erst einen Pass zu ihm anlegen, dann Sprungwurf.');
+      dur = 1.6; break;
+    }
+    /* ----- Abwehr ----- */
+    case 'ht': case 'bht': {
+      const t = key === 'bht' && hObj && hObj.team !== pl.team ? hObj : near(opps, S);
+      if (!t) return fail('Kein Angreifer in der Nähe.');
+      const tp = endOf(t.id); M[pl.id] = mv(add(tp, unit(tp, S), 1.0), { t0: 0, t1: 0.7, ease: 'accel' }); dur = 1.5; break;
+    }
+    case 'vs': {
+      const bp = ballId ? st0.b[ballId] : S;
+      for (const d of field(pl.team)) {
+        const q = P(d.id), dy = clamp((bp.y - q.y) * 0.3, -1.6, 1.6), y = clamp(q.y + dy, 0.5, 19.5);
+        if (Math.abs(dy) > 0.1) M[d.id] = mv({ x: sixX(y, Math.max(6.2, goalDist(q))), y }, { t0: 0, t1: 0.9 });
+      }
+      dur = 1.5; break;
+    }
+    case 'as': M[pl.id] = mv({ x: sixX(S.y, 6.6), y: S.y }, { ease: 'brake' }); dur = 1.5; break;
+    case 'vg': M[pl.id] = mv({ x: sixX(S.y, 9.3), y: S.y }, { ease: 'accel' }); dur = 1.5; break;
+    case 'bl': {
+      const t = hObj && hObj.team !== pl.team ? hObj : near(opps, S); if (!t) return fail('Kein Werfer in der Nähe.');
+      const tp = endOf(t.id); M[pl.id] = mv(add(S, unit(S, tp), Math.max(0, Math.min(1, dist(S, tp) - 1.1))), { t0: 0.3, t1: 0.85, jump: true, ease: 'brake' }); dur = 1.5; break;
+    }
+    case 'dp': {
+      const t = hObj && hObj.team !== pl.team ? hObj : near(opps, S); if (!t) return fail('Kein Angreifer zum Doppeln gefunden.');
+      const c = endOf(t.id), gt = unit(c, GOAL), n = { x: -gt.y, y: gt.x }, E1 = add(add(c, gt, 0.9), n, 0.65), E2 = add(add(c, gt, 0.9), n, -0.65);
+      const m = near(mates, c, [pl.id]); const mine = dist(S, E1) < dist(S, E2) ? E1 : E2;
+      M[pl.id] = mv(mine, { t0: 0, t1: 0.8, ease: 'accel' }); if (m) M[m.id] = mv(mine === E1 ? E2 : E1, { t0: 0.1, t1: 0.9, ease: 'accel' }); break;
+    }
+    case 'st': {
+      const t = near(opps, S); if (!t) return fail('Kein Angreifer in der Nähe.');
+      const tp = endOf(t.id), u = unit(tp, S); M[pl.id] = mv(add(tp, u, 0.8), { bump: { x: -u.y * 0.35, y: u.x * 0.35 }, ease: 'accel' }); break;
+    }
+    case 'bg': case 'md': {
+      const t = near(opps, S); if (!t) return fail('Kein Angreifer in der Nähe.');
+      const m = pm[t.id], off = key === 'md' ? 0.7 : 1.0;
+      if (m) M[pl.id] = mv(add({ x: m.x, y: m.y }, unit(m, GOAL), off), { t0: m.t0, t1: m.t1, bend: m.bend, ease: m.ease });
+      else if (key === 'md') M[pl.id] = mv(add(P(t.id), unit(P(t.id), GOAL), off), { ease: 'accel' });
+      else return fail('Der Angreifer läuft in dieser Phase nicht – erst seinen Laufweg anlegen, dann „Begleiten“ auf den Abwehrspieler tippen.');
+      break;
+    }
+    case 'ue': case 'kue': {
+      const t = (key === 'kue' ? near(opps.filter(o => o.pos === 'KM'), S) : null) || near(opps, S); if (!t) return fail('Kein Angreifer in der Nähe.');
+      const te = endOf(t.id), m = near(mates, te, [pl.id]);
+      M[pl.id] = mv(add(midP(S, te), unit(midP(S, te), GOAL), 0.4), { t0: 0, t1: 0.5 }); // begleitet bis zur Übergabe …
+      if (m) M[m.id] = mv(add(te, unit(te, GOAL), 0.8), { t0: 0.4, t1: 1, ease: 'accel' }); // … Nachbar übernimmt
+      dur = 2.5; break;
+    }
+    /* ----- Ball & Aktionen ----- */
+    case 'pass': {
+      if (!ballId) return fail('Es ist kein Ball auf dem Feld.');
+      if (holder === pl.id) { const m = near(mates, S); if (!m) return fail('Kein Mitspieler für den Pass.'); M[ballId] = bm('pass', m.id, P(m.id), { t0: 0.2, t1: 0.6 }); }
+      else M[ballId] = bm('pass', pl.id, S, { t0: 0.2, t1: 0.6 });
+      dur = 1.2; break;
+    }
+    case 'wurf': {
+      if (!ballId || !holder) return fail('Niemand hat den Ball – erst Ballbesitz festlegen.');
+      shoot(P(holder), 0.2, 0.55); dur = 1.2; break;
+    }
+    case 'twp': {
+      const k = pl.pos === 'TW' ? pl : players().find(o => o.pos === 'TW' && o.team === 'D'); if (!k) return fail('Kein Torwart gefunden.');
+      const sh = ballId && pm[ballId]?.kind === 'shot' ? pm[ballId] : null;
+      if (sh) M[k.id] = mv({ x: 39.4, y: 10 + (sh.y - 10) * 0.75 }, { t0: sh.t0, t1: Math.min(1, sh.t1 + 0.05), ease: 'brake', jump: true });
+      else M[k.id] = mv(add(P(k.id), unit(P(k.id), { x: 28, y: 10 }), 0.6), { jump: true, ease: 'brake' });
+      dur = 1.2; break;
+    }
+    case 'abp': {
+      if (!ballId) return fail('Es ist kein Ball auf dem Feld.');
+      M[ballId] = bm('pass', pl.id, S, { t0: 0, t1: 0.7, bend: 1.5 }); dur = 1.5; break;
+    }
+    case 'bv': {
+      if (!ballId || !holder) return fail('Niemand hat den Ball.');
+      const h = byId(holder); let t;
+      if (pl.team !== h.team) t = pl; else t = near(field(h.team === 'A' ? 'D' : 'A'), P(holder));
+      if (!t) return fail('Kein Gegenspieler in der Nähe.');
+      M[ballId] = bm('pass', t.id, P(t.id), { t0: 0.2, t1: 0.55 }); dur = 1.2; break;
+    }
+    case 'dri': M[pl.id] = mv(keepOut(add(S, g, 2.5)), { ease: 'linear' }); break;
+    default: return null;
+  }
+  if (!Object.keys(M).length) return fail(`„${name}“: keine Bewegung nötig.`);
+  return { name, moves: M, then, dur };
+}
+function runAction(key, pl, forceNew, noSym, ex = []) {
+  if (ui.playing) pause();
+  const a = phaseStarts(); let k = ui.step, useCur = k > 0 && !forceNew;
+  let plan = buildAction(key, pl, stateAt(useCur ? a[k - 1] : a[k]), useCur ? doc.steps[k - 1].moves : {}, ex);
+  if (!plan) return false;
+  if (useCur && Object.keys(plan.moves).some(id => doc.steps[k - 1].moves[id])) { // Spieler laufen schon → neue Phase dahinter
+    useCur = false; plan = buildAction(key, pl, stateAt(a[k]), {}, ex); if (!plan) return false;
+  }
+  let s;
+  if (useCur) { s = doc.steps[k - 1]; if (/^Phase \d+$/.test(s.name)) s.name = plan.name; s.dur = Math.max(s.dur, plan.dur); }
+  else { s = { id: uid(), name: plan.name, dur: plan.dur, moves: {} }; doc.steps.splice(k, 0, s); k++; }
+  Object.assign(s.moves, plan.moves);
+  if (!noSym) { const sym = mkSymbol(key, 0, 0, s.id); sym.attach = pl.id; sym.size = 0.8; doc.objects.push(sym); }
+  ui.step = k; ui.time = phaseStarts()[k];
+  if (plan.then) { const nxt = byId(plan.then.pid); if (nxt) runAction(plan.then.key, nxt, true, true, plan.then.ex); }
+  return true;
+}
+
 let drag = null, spaceDown = false;
 const pointers = new Map();
 let pinch = null;
@@ -834,7 +1047,17 @@ cv.addEventListener('pointerdown', e => {
     const pl = nearestPlayer(wp, ui.st, 0.9), b = mkBall(wp.x, wp.y, ui.step === 0 && pl ? pl.id : null);
     doc.objects.push(b); setSel([b.id]); commit(); return;
   }
-  if (tool.startsWith('sym:')) { const s = mkSymbol(tool.slice(4), wp.x, wp.y, stepId); doc.objects.push(s); setSel([s.id]); commit(); }
+  if (tool.startsWith('sym:')) {
+    const key = tool.slice(4), hit = hitObject(sp);
+    if (ui.symAction && !STATIC_SYM.has(key) && hit && hit.type === 'player') { // Aktion ausführen
+      if (runAction(key, hit)) {
+        setTool('select'); setSel([hit.id]); commit(); renderProps();
+        toast(`„${SYMK[key].n}“ angelegt in Phase ${ui.step} – ▶ zum Abspielen`);
+      }
+      return;
+    }
+    const s = mkSymbol(key, wp.x, wp.y, stepId); doc.objects.push(s); setSel([s.id]); commit();
+  }
 });
 cv.addEventListener('pointermove', e => {
   const sp = { x: e.offsetX, y: e.offsetY };
@@ -866,7 +1089,7 @@ cv.addEventListener('pointermove', e => {
     for (const it of drag.items) {
       const o = it.o;
       if (o.type === 'line') o.pts = it.pts.map(q => ({ x: q.x + dx, y: q.y + dy }));
-      else if (o.type === 'symbol') { o.x = it.x + dx; o.y = it.y + dy; }
+      else if (o.type === 'symbol') { if (!o.attach) { o.x = it.x + dx; o.y = it.y + dy; } }
       else if (k) {
         if (o.type === 'player') setMove(k, o.id, it.x + dx, it.y + dy);
         else if (o.type === 'ball' && drag.items.length === 1) ui.ballDrag = { id: o.id, x: it.x + dx, y: it.y + dy };
@@ -950,7 +1173,7 @@ function removeObjects(ids) {
     if (set.has(id)) delete s.moves[id];
     else if (m.kind === 'pass' && set.has(m.target)) { m.kind = 'free'; m.target = null; }
   }
-  doc.objects = doc.objects.filter(o => !set.has(o.id));
+  doc.objects = doc.objects.filter(o => !set.has(o.id) && !(o.attach && set.has(o.attach)));
   for (const id of ids) ui.sel.delete(id);
 }
 function deleteSel() { const ids = selObjs().filter(o => !o.locked).map(o => o.id); if (!ids.length) return; removeObjects(ids); setSel([]); commit(); }
@@ -961,6 +1184,7 @@ function duplicateSel() {
     if (c.group) c.group = gmap[c.group] || (gmap[c.group] = uid());
     if (c.pts) c.pts = c.pts.map(q => ({ x: q.x + 1, y: q.y + 1 })); else { c.x += 1; c.y += 1; }
     if (c.type === 'player') c.num = nextNum(c.team);
+    if (c.attach) { const q = ui.st?.p[c.attach]; c.attach = null; if (q) { c.x = q.x + 1; c.y = q.y + 1; } }
     if (c.type === 'ball') { const st = ui.st?.b[o.id]; if (st) { c.x = st.x + 1; c.y = st.y + 1; } c.holder = null; }
     doc.objects.push(c); ids.push(c.id);
   }
@@ -989,7 +1213,7 @@ function afterHist() {
   localStorage.setItem('tb-doc', hist[hi]); updateUndo(); renderAll();
 }
 function updateUndo() { $('#bUndo').disabled = hi <= 0; $('#bRedo').disabled = hi >= hist.length - 1; }
-function saveUI() { localStorage.setItem('tb-ui', JSON.stringify({ view: ui.view, rot: ui.rot, label: ui.label, names: ui.names, paths: ui.paths, ghost: ui.ghost, speed: ui.speed, loop: ui.loop, camera: ui.camera })); }
+function saveUI() { localStorage.setItem('tb-ui', JSON.stringify({ view: ui.view, rot: ui.rot, label: ui.label, names: ui.names, paths: ui.paths, ghost: ui.ghost, speed: ui.speed, loop: ui.loop, camera: ui.camera, symAction: ui.symAction })); }
 
 /* ---------- Wiedergabe ---------- */
 function play() {
@@ -1140,6 +1364,7 @@ function renderProps() {
     h += row('Größe', `<input type="range" data-p="size" min="0.5" max="3" step="0.05" value="${o.size || 1}">`);
     h += row('Drehung', `<input type="range" data-p="rot" min="-180" max="180" step="5" value="${o.rot || 0}">`);
     h += row('Beschriftung', `<input type="checkbox" data-p="caption"${o.caption ? ' checked' : ''}>`);
+    if (sel.length === 1 && o.attach && byId(o.attach)) h += row('Gekoppelt', `<span class="muted" style="flex:1">folgt ${esc(objName(byId(o.attach)))}</span><button data-act="detach">Lösen</button>`);
     h += row('Sichtbar', stepSelect(o.step));
   } else if (all('line')) {
     h += row('Art', `<select data-p="kind">${Object.entries(LK).map(([k, v]) => opt(k, v.n.replace(/­/g, ''), o.kind)).join('')}</select>`);
@@ -1219,6 +1444,7 @@ function action(a) {
   if (a === 'del') return deleteSel();
   if (a === 'dup') return duplicateSel();
   if (a === 'colorReset') sel.forEach(o => o.color = null);
+  if (a === 'detach') sel.forEach(o => { const q = ui.st?.p[o.attach]; if (q) { o.x = q.x; o.y = q.y - 1; } o.attach = null; });
   if (a === 'group') { const gid = uid(); sel.forEach(o => o.group = gid); }
   if (a === 'ungroup') sel.forEach(o => o.group = null);
   if (a === 'lock') { const l = !sel.every(o => o.locked); sel.forEach(o => o.locked = l); }
@@ -1261,14 +1487,17 @@ const HINTS = {
 function renderTools() {
   $('#tools').innerHTML = TOOLS.map(t => t[0] === 'h' ? `<h4>${t[1]}</h4>` : `<button data-tool="${t[0]}" class="${ui.tool === t[0] ? 'act' : ''}" title="${t[2].replace(/­/g, '')}"><b>${t[1]}</b>${t[2]}</button>`).join('');
   $('#tools').querySelectorAll('button').forEach(b => b.onclick = () => setTool(b.dataset.tool));
-  $('#symbols').innerHTML = SYM.map(([g, col, list]) => `<h4 class="sub">${g}</h4><div class="symgrid">${list.map(([k, n, gl]) => `<button data-sym="${k}" class="${ui.tool === 'sym:' + k || (k === 'ball' && ui.tool === 'ball') ? 'act' : ''}"><b style="color:${col === '#111827' ? '#e5e7eb' : col}">${gl}</b>${n}</button>`).join('')}</div>`).join('');
+  $('#symbols').innerHTML = `<label class="row" style="align-items:flex-start;cursor:pointer"><input type="checkbox" id="chkSymAct"${ui.symAction ? ' checked' : ''}>
+      <span><b>Als Aktion ausführen</b><br><span class="muted">Symbol wählen und auf den Spieler tippen, der die Aktion macht – die Bewegung wird automatisch angelegt. Auf eine freie Stelle tippen = nur Markierung.</span></span></label>` + SYM.map(([g, col, list]) => `<h4 class="sub">${g}</h4><div class="symgrid">${list.map(([k, n, gl]) => `<button data-sym="${k}" class="${ui.tool === 'sym:' + k || (k === 'ball' && ui.tool === 'ball') ? 'act' : ''}"><b style="color:${col === '#111827' ? '#e5e7eb' : col}">${gl}</b>${n}</button>`).join('')}</div>`).join('');
   $('#symbols').querySelectorAll('button').forEach(b => b.onclick = () => setTool(b.dataset.sym === 'ball' ? 'ball' : 'sym:' + b.dataset.sym));
+  $('#chkSymAct').onchange = e => { ui.symAction = e.target.checked; saveUI(); updateHint(); };
   updateHint();
 }
 function setTool(t) { ui.tool = t; renderTools(); }
 function updateHint() {
   const t = ui.tool, k = t.startsWith('line:') ? 'line' : t.startsWith('sym:') ? 'sym' : t;
   let h = HINTS[k] || '';
+  if (k === 'sym' && ui.symAction && !STATIC_SYM.has(t.slice(4))) h = `<b>${SYMK[t.slice(4)].n}</b>: auf den Spieler tippen, der die Aktion ausführt – die Bewegung wird automatisch angelegt · freie Stelle = nur Symbol`;
   if (ui.step > 0 && t === 'select') h = `<b>Phase ${ui.step}</b>: Spieler ans Ziel ziehen = Laufweg · Ball auf Mitspieler = Pass, ins Tor = Wurf · weißen Griffpunkt ziehen = Kurve`;
   $('#hint').innerHTML = h;
 }
@@ -1508,7 +1737,7 @@ cv.addEventListener('pointermove', () => { if (spaceDown && drag && drag.type ==
 
 /* ---------- Selbsttest (index.html#test) ---------- */
 function selftest() {
-  const keep = doc, errs = [], ok = (c, m) => { if (!c) errs.push(m); };
+  const keep = doc, errs = [], ok = (c, m) => { if (!c) errs.push(m); }, keepToast0 = toast, keepStep0 = [ui.step, ui.time];
   try {
     demoDoc();
     const f = (t, p) => players().find(o => o.team === t && o.pos === p), RM = f('A', 'RM'), RL = f('A', 'RL'), ball = doc.objects.find(o => o.type === 'ball');
@@ -1528,8 +1757,28 @@ function selftest() {
     ok(gw.parts[0][0] === 71 && gw.parts[0][5] === 97, 'GIF-Kopf');
     // LZW über 4096 Codes hinweg
     const big = new Uint8Array(60000).map((_, i) => (i * 7 + (i >> 5)) & 255); ok(lzw(big).length > 0, 'LZW groß');
+    // Aktionen: jede Aktion auf einen passenden Spieler anwenden
+    toast = () => { };
+    for (const [grp, , list] of SYM) for (const [key] of list) {
+      if (STATIC_SYM.has(key) || key === 'bg') continue; // Begleiten braucht einen laufenden Angreifer
+      newDoc(true); ui.step = 0; ui.time = 0;
+      const fp = (t, p) => players().find(o => o.team === t && o.pos === p);
+      const who = grp === 'Abwehr' ? fp('D', 'IL') : key === 'twp' ? fp('D', 'TW') : key === 'abp' ? fp('A', 'KM') : fp('A', 'RM');
+      ok(runAction(key, who), 'Aktion ' + key);
+      ok(doc.steps.length >= 1 && Object.keys(doc.steps[0].moves).length >= 1, 'Aktion legt Bewegung an: ' + key);
+      stateAt(total());
+    }
+    newDoc(true); ui.step = 0; ui.time = 0;
+    const rm = players().find(o => o.pos === 'RM'), rl = players().find(o => o.pos === 'RL'), bl = doc.objects.find(o => o.type === 'ball');
+    runAction('kr', rm);
+    ok(stateAt(total()).b[bl.id].holder === rl.id, 'Kreuzung: Pass kommt beim Partner an');
+    const trA = [], trB = []; for (let i = 0; i <= 50; i++) { const s = stateAt(total() * i / 50); trA.push(s.p[rm.id]); trB.push(s.p[rl.id]); }
+    let x2 = false; for (let i = 1; i < 51; i++) for (let j = 1; j < 51; j++) if (ccw(trA[i - 1], trB[j - 1], trB[j]) !== ccw(trA[i], trB[j - 1], trB[j]) && ccw(trA[i - 1], trA[i], trB[j - 1]) !== ccw(trA[i - 1], trA[i], trB[j])) x2 = true;
+    ok(x2, 'Kreuzungs-Aktion: Wege kreuzen sich');
+    newDoc(true); ui.step = 0; ui.time = 0; runAction('dkr', players().find(o => o.pos === 'RM'));
+    ok(doc.steps.length === 2, 'Doppelkreuzung = 2 Phasen');
   } catch (e) { errs.push('Fehler: ' + e.message); }
-  doc = keep;
+  doc = keep; toast = keepToast0; [ui.step, ui.time] = keepStep0;
   console.log(errs.length ? 'SELFTEST FAIL: ' + errs.join(' | ') : 'SELFTEST OK');
   return errs;
 }
