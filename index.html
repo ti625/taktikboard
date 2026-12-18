@@ -242,6 +242,7 @@ progress{width:100%;height:14px;accent-color:#e8b923}
   <ul>
     <li><b>PDF</b> oben öffnet die Schritt-für-Schritt-Anleitung: pro Phase ein kleines Bild mit Laufwegen, daneben <b>Ablauf</b>, <b>Schwerpunkte</b> und <b>Korrekturhinweise</b> – 8 oder 10 Phasen pro DIN-A4-Seite.</li>
     <li>Die Texte werden aus den Aktionen und Laufwegen vorgeschlagen. Einfach hineinschreiben, um sie zu ergänzen oder zu korrigieren – sie bleiben mit dem Board gespeichert. „↺ Vorschlag“ setzt eine Phase zurück.</li>
+    <li>Oben auf der ersten Seite steht eine <b>Legende</b>: Angriff, Abwehr, Ball, Laufwege, Pass, Torwurf und alle im Board benutzten Aktionssymbole.</li>
     <li>Unten ist Platz für allgemeine Ergänzungen und Korrekturhinweise, die am Ende des PDFs stehen.</li>
   </ul>
   <div class="btns"><button onclick="closeModal('mHelp')">Schließen</button></div>
@@ -1890,6 +1891,45 @@ function drawSections(c, secs, x, y, w, h, mm, maxFs = 3.0) { // Textabschnitte 
   }
   c.restore();
 }
+/* Legende fürs Blatt: Spieler, Ball, Laufwege, Pass, Wurf + die im Board benutzten Aktionssymbole */
+function legendItems() {
+  const id = (x, y) => ({ x, y }), mmPer = 4; // Symbolmaßstab: 1 m = 4 mm
+  const pl = (team, pos) => (c, mm) => { const o = mkPlayer(team, pos, 0, 0, null); drawPlayer(c, id, mmPer * mm, o, { x: 3 * mm, y: 0 }, 1, 0); };
+  const ln = st => (c, mm) => { c.save(); c.scale(mmPer * mm, mmPer * mm); drawStyled(c, [{ x: 0.05, y: 0 }, { x: 1.6, y: 0 }], { width: 1.7, arrow: 'end', ...st }); c.restore(); };
+  const it = [
+    ['Angriff', pl('A', 'RM')], ['Abwehr', pl('D', 'IL')],
+    ['Ball', (c, mm) => drawBall(c, id, mmPer * mm, { size: 1.3 }, { x: 3 * mm, y: 0 })],
+    ['Laufweg Angriff', ln({ color: TEAM.A.c, dash: 'solid', style: 'single' })],
+    ['Laufweg Abwehr', ln({ color: TEAM.D.c, dash: 'solid', style: 'double' })],
+    ['Pass', ln({ color: '#111827', dash: 'dashed', width: 1.6 })],
+    ['Torwurf', ln({ color: '#7f1d1d', dash: 'dashed', width: 1.6 })],
+  ];
+  const used = new Set([...doc.objects.filter(o => o.type === 'symbol').map(o => o.sym), ...doc.steps.flatMap(s => (s.acts || []).map(a => a.key))]);
+  for (const k of used) if (SYMK[k]) it.push([SYMK[k].n, (c, mm) => drawSymbol(c, { x: 3 * mm, y: 0 }, 5.2 * mm, { sym: k, size: 1, caption: false })]);
+  return it;
+}
+function legendLayout(c, mm, maxW) {
+  c.font = `${2.7 * mm}px ${FONT}`;
+  const head = 17 * mm, rowH = 6.2 * mm, pos = []; let cx = head, row = 0;
+  for (const [lab, draw] of legendItems()) {
+    const w = 8 * mm + c.measureText(lab).width + 5 * mm;
+    if (cx + w > maxW && cx > head) { row++; cx = head; }
+    pos.push({ lab, draw, x: cx, y: row * rowH }); cx += w;
+  }
+  return { pos, h: (row + 1) * rowH + 2 * mm, rowH };
+}
+function drawLegend(c, L, x0, y0, mm) {
+  c.save();
+  c.fillStyle = '#f8fafc'; c.strokeStyle = '#cbd5e1'; c.lineWidth = 0.3 * mm; rrect(c, x0, y0, 190 * mm, L.h, 1.6 * mm); c.fill(); c.stroke();
+  const cy0 = y0 + 1 * mm + L.rowH / 2;
+  c.fillStyle = '#13223a'; c.font = `700 ${2.8 * mm}px ${FONT}`; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText('LEGENDE', x0 + 2.5 * mm, cy0);
+  for (const p of L.pos) {
+    const ix = x0 + p.x, iy = cy0 + p.y;
+    c.save(); c.translate(ix, iy); p.draw(c, mm); c.restore();
+    c.fillStyle = '#1f2937'; c.font = `${2.7 * mm}px ${FONT}`; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText(p.lab, ix + 8 * mm, iy);
+  }
+  c.restore();
+}
 async function buildPdf() {
   const sh = sheet(), per = sh.per === 8 ? 8 : 10, rows = per / 2, view = sh.view || 'att', ar = VIEW_AR(view);
   const W = 1654, H = 2339, mm = W / 210, items = doc.steps.map((_, i) => i + 1); items.unshift(0);
@@ -1897,7 +1937,8 @@ async function buildPdf() {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   // Kopf Seite 1 höher (Titel, Ziel), Folgeseiten schmal; Zellhöhe auf allen Seiten gleich
   x.font = `${3.1 * mm}px ${FONT}`; const goalL = goal ? wrapText(x, goal, 190 * mm).slice(0, 3) : [];
-  const top1 = 10 + 13 + goalL.length * 4.4 + 2, topN = 19, bottom = 297 - 12;
+  const legY = 23 + goalL.length * 4.4 + (goalL.length ? 0.5 : -1.5), leg = legendLayout(x, mm, 190 * mm);
+  const top1 = legY + leg.h / mm + 4, topN = 19, bottom = 297 - 12;
   const cellH = (bottom - top1) / rows, colW = (190 - 5) / 2;
   const pagesItems = []; for (let i = 0; i < items.length; i += per) pagesItems.push(items.slice(i, i + per));
   let notesPage = -1, notesY = 0;
@@ -1916,6 +1957,7 @@ async function buildPdf() {
       x.fillStyle = '#13223a'; x.font = `700 ${6.2 * mm}px ${FONT}`; x.fillText(title, 10 * mm, 10 * mm, 190 * mm);
       x.fillStyle = '#64748b'; x.font = `${2.8 * mm}px ${FONT}`; x.fillText(info, 10 * mm, 18.2 * mm, 190 * mm);
       x.fillStyle = '#1f2937'; x.font = `${3.1 * mm}px ${FONT}`; goalL.forEach((l, i) => x.fillText(l, 10 * mm, (23 + i * 4.4) * mm));
+      drawLegend(x, leg, 10 * mm, legY * mm, mm);
       top = top1;
     } else {
       x.fillStyle = '#13223a'; x.font = `700 ${4 * mm}px ${FONT}`; x.fillText(title, 10 * mm, 10 * mm, 150 * mm);
