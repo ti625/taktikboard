@@ -83,6 +83,15 @@ footer{background:#0f1b2d;border-top:1px solid #22324a;padding:6px 10px;display:
 .box h3{font-size:14px;margin:14px 0 4px;color:#cbd5e1}
 .box ul{margin:4px 0;padding-left:20px}
 .box li{margin:2px 0}
+#mHelp .box{max-width:820px}
+#mHelp summary{color:#e8b923;font-size:15px}
+#mHelp table{border-collapse:collapse;width:100%;margin:4px 0 8px;font-size:13px}
+#mHelp th,#mHelp td{border:1px solid #2b3d58;padding:4px 7px;text-align:left;vertical-align:top}
+#mHelp th{background:#1b2d48;color:#cbd5e1}
+#mHelp ol,#mHelp ul{margin:4px 0;padding-left:22px}
+#mHelp p{margin:6px 0}
+.lg{display:inline-block;width:13px;height:13px;border-radius:50%;border:1.5px solid #fff;vertical-align:-2px}
+.ll{display:inline-block;width:30px;vertical-align:middle;margin-right:2px}
 .lib{display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid #22324a}
 .lib span{flex:1}
 progress{width:100%;height:14px;accent-color:#e8b923}
@@ -199,52 +208,173 @@ progress{width:100%;height:14px;accent-color:#e8b923}
 </footer>
 
 <div class="modal" id="mHelp"><div class="box">
-  <h2>Taktikboard – Kurzanleitung</h2>
-  <h3>1. Aufstellung</h3>
+  <h2>Taktikboard – Anleitung &amp; Legende</h2>
+  <div class="muted">Abschnitt antippen zum Auf- und Zuklappen.</div>
+
+  <details open><summary>Legende – was bedeutet was?</summary>
+  <h3>Spieler</h3>
+  <table>
+    <tr><th>Darstellung</th><th>Bedeutung</th></tr>
+    <tr><td><span class="lg" style="background:#1d4ed8"></span> Blauer Kreis</td><td>Angriff</td></tr>
+    <tr><td><span class="lg" style="background:#dc2626"></span> Roter Kreis</td><td>Abwehr</td></tr>
+    <tr><td><span class="lg" style="background:#0f766e"></span> / <span class="lg" style="background:#c2410c"></span> Grün / Orange</td><td>Torwart des Angriffs / der Abwehr</td></tr>
+    <tr><td>Text im Kreis</td><td>Position (LA, RL, RML, RM, RMR, RR, RA, KM, 7., TW bzw. AL, HL, IL, IR, HR, AR) oder Nummer</td></tr>
+    <tr><td>Kleines Dreieck am Kreis</td><td>Blick- bzw. Laufrichtung</td></tr>
+    <tr><td>Blasser Kreis</td><td>Startposition in der aktuellen Phase („Geist“)</td></tr>
+    <tr><td>🔒</td><td>Spieler ist gesperrt und lässt sich nicht verschieben</td></tr>
+    <tr><td><span class="lg" style="background:#facc15"></span> Gelber Ball am Spieler</td><td>Dieser Spieler hat den Ball</td></tr>
+    <tr><td>Symbol über dem Spieler</td><td>Aktion dieses Spielers in der Phase (läuft mit ihm mit)</td></tr>
+  </table>
+  <h3>Laufwege in der Animation (entstehen automatisch)</h3>
+  <table>
+    <tr><th>Linie</th><th>Bedeutung</th></tr>
+    <tr><td><span class="ll" style="border-top:3px solid #1d4ed8"></span>➤ Einfache blaue Linie</td><td>Laufweg eines Angreifers</td></tr>
+    <tr><td><span class="ll" style="border-top:6px double #dc2626"></span>➤ Rote Doppellinie</td><td>Verschiebung eines Abwehrspielers</td></tr>
+    <tr><td><span class="ll" style="border-top:3px dashed #111827;border-color:#cbd5e1"></span>➤ Schwarz gestrichelt</td><td>Pass</td></tr>
+    <tr><td><span class="ll" style="border-top:3px dashed #b91c1c"></span>➤ Dunkelrot gestrichelt</td><td>Wurf aufs Tor</td></tr>
+    <tr><td>⚪ Weißer Punkt mitten im Weg</td><td>Griffpunkt: ziehen, um den Weg zu biegen</td></tr>
+  </table>
+  <h3>Linien zum Zeichnen (links in der Werkzeugleiste)</h3>
+  <table>
+    <tr><td>Laufweg</td><td>durchgezogen mit Pfeil</td><td>Passweg</td><td>gestrichelt mit Pfeil</td></tr>
+    <tr><td>Ballweg</td><td>gepunktet mit Pfeil</td><td>Kurve</td><td>gebogener Pfeil</td></tr>
+    <tr><td>Freihand</td><td>frei gezeichnet</td><td>Verschiebung</td><td>rote Doppellinie</td></tr>
+    <tr><td>Dribbling</td><td>Zickzack-Linie</td><td>Doppelpfeil</td><td>Pfeil an beiden Enden</td></tr>
+    <tr><td>Mehrfachpfeil</td><td>mehrere Pfeile</td><td>Linie</td><td>ohne Pfeil</td></tr>
+  </table>
+  <h3>Symbole (rechts unter „Taktische Symbole &amp; Aktionen“)</h3>
   <ul>
-    <li>Rechts unter <b>Spielsysteme</b> Angriff (z. B. 3:3) und Abwehr (z. B. 6:0) wählen und aufstellen.</li>
-    <li>Links mit <b>+ Angriff / + Abwehr</b> weitere Spieler (Nr. 1–24) setzen, mit <b>Ball</b> einen Ball. Ball auf einen Spieler ziehen = Ballbesitz.</li>
-    <li>Spieler antippen → rechts Position, Nummer, Name, Farbe, Größe, Ausrichtung ändern, sperren, ausblenden, duplizieren, gruppieren.</li>
+    <li><b style="color:#60a5fa">Blau = Angriff:</b> Passfinte, Wurffinte, Kreuzung, Doppelkreuzung, Einlaufen, Parallelstoß, Sperre, Abrollen, Positionswechsel, Durchbruch, Sprungwurf</li>
+    <li><b style="color:#f87171">Rot = Abwehr:</b> Heraustreten, ballorientiertes Heraustreten, Absinken, Vorgezogene Abwehr, Verschieben, Übergeben/Übernehmen, Kreisläuferübergabe, Blocken, Doppeln, Stören, Begleiten, Manndeckung</li>
+    <li><b>Schwarz = Ball &amp; Aktionen:</b> Pass, Wurf, Torwartparade, Abpraller, Ballverlust, Dribbling, Positionsmarkierung, Ball</li>
+    <li><b style="color:#fb923c">Orange = Material:</b> Hütchen, Markierteller</li>
   </ul>
-  <h3>2. Linien &amp; Symbole</h3>
+  </details>
+
+  <details><summary>Schritt 1: Aufstellung</summary>
+  <ol>
+    <li>Unten in der Zeitleiste ist <b>„Aufstellung“</b> gewählt – das ist die Ausgangsposition.</li>
+    <li>Rechts unter <b>Spielsysteme</b> Angriff und Abwehr wählen und auf <b>„aufstellen“</b> tippen.<br>
+      Angriff: 3:3 · 4 Rückraum (RL, RML, RMR, RR + LA, RA) · 4:2 (KM zwischen HR/IR und IL/HL) · 5:1 · 7 gegen 6 · 7:5 (2 KM links/rechts vom IM) · 3 Rückraum + 3 Kreis.<br>
+      Abwehr: 6:0 · 5:1 · 3:2:1 · 4:2 · 3:3 · 1:5 · 5:0+1 · 4:0+2 · Manndeckung.</li>
+    <li>Spieler mit Finger oder Maus verschieben, bis die Aufstellung passt.</li>
+    <li>Weitere Spieler links mit <b>+ Angriff</b> / <b>+ Abwehr</b> und einem Tipp aufs Feld setzen.</li>
+    <li>Den <b>Ball</b> auf einen Spieler ziehen – dieser Spieler hat dann den Ball.</li>
+  </ol>
+  <div class="muted">Tipp: Eigene Aufstellungen mit <b>„als System speichern“</b> sichern – sie erscheinen mit ★ in der Auswahl.</div>
+  </details>
+
+  <details><summary>Schritt 2: Spieler anpassen</summary>
+  <p>Spieler antippen – rechts unter <b>Eigenschaften</b>:</p>
   <ul>
-    <li>Linienwerkzeug wählen und auf dem Feld ziehen. Ausgewählte Linie: Punkte verschieben, <b>Doppelklick</b> auf die Linie fügt einen Punkt hinzu, Doppelklick auf einen Punkt entfernt ihn.</li>
-    <li>Symbole rechts unter <b>Taktische Symbole</b> wählen und aufs Feld tippen. Linien und Symbole, die in einer Phase gezeichnet werden, erscheinen nur in dieser Phase.</li>
+    <li>Position, Nummer (1–24) und Name</li>
+    <li>Farbe, Größe und Blickrichtung</li>
+    <li>Duplizieren, Sperren, Ausblenden, Löschen</li>
+    <li><b>Mehrere auf einmal:</b> Rahmen auf dem Feld aufziehen, dann <b>Gruppieren</b> – die Gruppe bewegt sich zusammen.</li>
   </ul>
-  <h3>3. Aktionen per Symbol (am schnellsten)</h3>
+  </details>
+
+  <details open><summary>Schritt 3: Aktionen per Symbol (am schnellsten)</summary>
+  <ol>
+    <li>Rechts unter <b>Taktische Symbole &amp; Aktionen</b> ein Symbol antippen (Häkchen „Als Aktion ausführen“ an).</li>
+    <li>Auf den <b>Spieler tippen</b>, der die Aktion macht. Laufwege, Pass, Wurf und Reaktionen werden automatisch angelegt, das Symbol läuft mit dem Spieler mit.</li>
+    <li>Nächste Aktion setzen – läuft der Spieler in der Phase schon, kommt sie automatisch in eine neue Phase dahinter.</li>
+    <li>Mit <b>▶</b> abspielen und bei Bedarf von Hand nachjustieren (Schritt 4 und 5).</li>
+  </ol>
+  <table>
+    <tr><th>Aktion</th><th>Antippen</th><th>Was passiert</th></tr>
+    <tr><td>Kreuzung</td><td>Ballführer</td><td>Ballführer läuft diagonal an, nächster Mitspieler läuft zeitversetzt hinter ihm vorbei, Pass am Kreuzungspunkt</td></tr>
+    <tr><td>Doppelkreuzung</td><td>Ballführer</td><td>zwei Kreuzungen in zwei Phasen hintereinander</td></tr>
+    <tr><td>Einlaufen</td><td>Außen/Rückraum</td><td>läuft im Bogen an den Kreis (zweiter Kreisläufer)</td></tr>
+    <tr><td>Parallelstoß</td><td>Ballführer</td><td>stößt an, Pass zum Nebenmann, der ebenfalls stößt</td></tr>
+    <tr><td>Sperre / Abrollen</td><td>Kreisläufer</td><td>stellt sich an den nächsten Abwehrspieler / rollt zum Tor ab</td></tr>
+    <tr><td>Durchbruch</td><td>Angreifer</td><td>stößt beschleunigt in die Lücke zwischen zwei Abwehrspielern</td></tr>
+    <tr><td>Sprungwurf</td><td>Ballführer</td><td>Sprung, Wurf ins lange Eck, Torwart reagiert</td></tr>
+    <tr><td>Pass-/Wurffinte</td><td>Angreifer</td><td>kurze Ausholbewegung hin und zurück</td></tr>
+    <tr><td>Positionswechsel</td><td>Angreifer</td><td>tauscht mit dem nächsten Mitspieler über gebogene Wege</td></tr>
+    <tr><td>Heraustreten / Absinken / Vorgezogen</td><td>Abwehrspieler</td><td>tritt zum Angreifer heraus / zurück an 6 m / weit vor</td></tr>
+    <tr><td>Verschieben</td><td>beliebiger Abwehrspieler</td><td>ganze Abwehr verschiebt zur Ballseite</td></tr>
+    <tr><td>Übergeben</td><td>Abwehrspieler</td><td>begleitet den Angreifer, Nachbar übernimmt</td></tr>
+    <tr><td>Doppeln / Blocken</td><td>Abwehrspieler</td><td>zwei nehmen den Ballführer in die Zange / Block mit Sprung</td></tr>
+    <tr><td>Begleiten</td><td>Abwehrspieler</td><td>folgt dem Laufweg des Angreifers – den zuerst anlegen</td></tr>
+    <tr><td>Pass / Wurf</td><td>Passgeber oder Empfänger / Ballführer</td><td>Ball zum nächsten Mitspieler / aufs Tor</td></tr>
+    <tr><td>Abpraller / Ballverlust</td><td>Spieler, der den Ball bekommt</td><td>Ball springt zu ihm / geht an den Gegner</td></tr>
+    <tr><td>Torwartparade</td><td>Torwart</td><td>Torwart geht in die Wurfecke</td></tr>
+  </table>
+  <div class="muted">Ohne Häkchen „Als Aktion ausführen“ wird ein Symbol nur als Markierung aufs Feld gesetzt. Unter Eigenschaften lässt sich ein mitlaufendes Symbol mit „Lösen“ vom Spieler trennen.</div>
+  </details>
+
+  <details><summary>Schritt 4: Bewegung von Hand (Animation)</summary>
+  <p>Ein Spielzug besteht aus <b>Phasen</b>, z. B. Phase 1 „Kreuzung“, Phase 2 „Wurf“.</p>
+  <ol>
+    <li>Unten auf <b>＋ Phase</b> tippen.</li>
+    <li>Das Feld zeigt das <b>Ende</b> der Phase: jeden Spieler dorthin ziehen, <b>wo er am Ende stehen soll</b>. Der Laufweg entsteht automatisch.</li>
+    <li><b>Kurven:</b> den weißen Griffpunkt in der Mitte des Weges zur Seite ziehen (z. B. hinter dem Mitspieler vorbei).</li>
+    <li><b>Pass:</b> Ball auf einen Mitspieler ziehen. <b>Wurf:</b> Ball ins Tor ziehen. <b>Ball frei</b> (Abpraller, Ballverlust): Ball auf eine leere Stelle ziehen.</li>
+    <li>Mit <b>＋ Phase</b> weiter – die nächste Phase startet dort, wo die vorige aufgehört hat.</li>
+  </ol>
+  <div class="muted">Kreuzungen werden echt gelaufen: die Spieler kreuzen sich auf ihren Wegen. Damit sie nicht zusammenstoßen, einen etwas später starten lassen (Schritt 5).</div>
+  </details>
+
+  <details><summary>Schritt 5: Timing über die Zeitleiste</summary>
+  <p>Unter der Zeitleiste hat jeder bewegte Spieler eine <b>eigene Spur mit Balken</b>:</p>
   <ul>
-    <li>Rechts unter <b>Taktische Symbole &amp; Aktionen</b> ein Symbol wählen (z. B. Kreuzung) und auf den <b>Spieler tippen</b>, der die Aktion macht. Laufwege, Pass, Wurf und Abwehrreaktion werden automatisch angelegt, das Symbol läuft mit dem Spieler mit.</li>
-    <li>Kreuzung/Positionswechsel: der nächste Mitspieler wird Partner (der Ballführer läuft zuerst). Sperre: zum nächsten Abwehrspieler. Sprungwurf: Sprung + Wurf ins lange Eck + Torwartreaktion.</li>
-    <li>Abwehr: Heraustreten, Absinken, Verschieben (ganze Abwehr zur Ballseite), Doppeln, Blocken, Übergeben … auf den Abwehrspieler tippen. „Begleiten“ folgt dem Laufweg des Angreifers – den also zuerst anlegen.</li>
-    <li>Ball: Pass/Wurf/Ballverlust/Abpraller auf den Spieler tippen, der passt, den Ball bekommt oder gewinnt.</li>
-    <li>Läuft ein Spieler in der Phase schon, kommt die Aktion automatisch in eine neue Phase dahinter. Danach lässt sich alles wie gewohnt nachjustieren.</li>
+    <li><b>Balken verschieben:</b> früher oder später loslaufen (zeitversetzt).</li>
+    <li><b>Balkenende ziehen:</b> schneller (kürzer) oder langsamer (länger).</li>
+    <li><b>Balken auf gleicher Höhe:</b> Spieler laufen gleichzeitig.</li>
+    <li>Der <b>gelbe Balken</b> ist der Ball: wann der Pass gespielt wird und ankommt.</li>
   </ul>
-  <h3>4. Bewegung von Hand (Animation)</h3>
+  <p>Rechts unter Eigenschaften für jede Bewegung: <b>Tempo</b> (gleichmäßig, beschleunigen, abbremsen, anlaufen + abbremsen), <b>Sprung</b> (Sprungwurf, Block), <b>Weg gerade</b>, <b>Bewegung entfernen</b>. Die <b>Dauer</b> einer Phase steht unten neben dem Phasennamen (Sekunden).</p>
+  </details>
+
+  <details><summary>Schritt 6: Abspielen</summary>
+  <table>
+    <tr><td>⏮</td><td>Zum Anfang</td><td>◁| / |▷</td><td>Einzelbild zurück / vor</td></tr>
+    <tr><td>▶ / ⏸</td><td>Abspielen / Pause (Leertaste)</td><td>⏭</td><td>Zum Ende</td></tr>
+    <tr><td>0,25× – 2×</td><td>Geschwindigkeit (0,5× = Zeitlupe zum Erklären)</td><td>⟲ Schleife</td><td>Endlos wiederholen</td></tr>
+    <tr><td>Kamera</td><td colspan="3">Draufsicht, dem Ball folgen oder einem ausgewählten Spieler folgen</td></tr>
+  </table>
+  <div class="muted">Auf der Zeitleiste antippen = zu einer Phase springen, ziehen = durch den Spielzug spulen.</div>
+  </details>
+
+  <details><summary>Schritt 7: Ansicht</summary>
   <ul>
-    <li>Unten <b>＋ Phase</b> anlegen. In einer Phase zeigt das Feld die <b>Endpositionen</b>: Spieler dorthin ziehen, wo er am Ende der Phase stehen soll – der Laufweg entsteht automatisch.</li>
-    <li>Den kleinen <b>Griffpunkt</b> in der Mitte eines Laufwegs ziehen, um den Weg zu biegen (Bogen, Kreuzung hinter dem Mitspieler).</li>
-    <li><b>Pass:</b> Ball auf den Mitspieler ziehen. <b>Wurf:</b> Ball ins Tor ziehen. Sonst rollt/fliegt der Ball frei zum Punkt.</li>
-    <li>Die Balken unten (Einzelspieler-Spuren) legen fest, <b>wann</b> sich jemand bewegt: Balken verschieben = zeitversetzt, Enden ziehen = schneller/langsamer.</li>
-    <li>Kreuzungen werden echt gelaufen: die Spieler bewegen sich auf ihren Wegen und kreuzen sich tatsächlich – nicht nur Endpositionen tauschen.</li>
-    <li>Tempo (gleichmäßig, beschleunigen, abbremsen) und Sprung stellst du rechts unter Eigenschaften ein.</li>
+    <li><b>Ganzes Feld / Angriffshälfte / Abwehrhälfte:</b> Auswahlfeld oben</li>
+    <li><b>⇄ Richtung:</b> Angriff spielt nach links oder rechts</li>
+    <li><b>⟳ 90°:</b> Feld hochkant – praktisch auf dem Tablet im Hochformat</li>
+    <li><b>Zoom:</b> + / −, Mausrad oder zwei Finger · <b>⤢</b> setzt den Ausschnitt zurück</li>
+    <li><b>Feld verschieben:</b> Hand-Werkzeug, rechte Maustaste oder Leertaste halten + ziehen</li>
+    <li>Rechts unter <b>Anzeige:</b> Beschriftung (Position, Nummer, beides), Namen, Laufwege der aktuellen oder aller Phasen, Geister</li>
   </ul>
-  <h3>Tastatur</h3>
+  </details>
+
+  <details><summary>Schritt 8: Speichern, Teilen &amp; Export</summary>
   <ul>
-    <li>Leertaste Abspielen/Pause · ←/→ Einzelbild · Entf Löschen · Strg+Z / Strg+Y · Strg+D Duplizieren · Esc Auswahl aufheben</li>
-    <li>Mausrad / zwei Finger = Zoom · rechte Maustaste, Hand-Werkzeug oder Leertaste halten + ziehen = Verschieben</li>
+    <li><b>Automatisch:</b> alles wird laufend auf dem Gerät gespeichert, auch offline.</li>
+    <li><b>Speichern:</b> legt den Spielzug in der <b>Bibliothek</b> ab – so sammelst du viele Spielzüge.</li>
+    <li><b>Datei ↓ / Datei ↑:</b> als Datei sichern bzw. laden, z. B. vom PC aufs Tablet oder an andere Trainer.</li>
+    <li><b>PNG / JPG:</b> aktuelles Bild (z. B. für Trainingspläne) · <b>GIF:</b> animiert, gut für WhatsApp · <b>MP4:</b> Video des ganzen Spielzugs (je nach Browser sonst WebM).</li>
   </ul>
-  <h3>Speichern &amp; Export</h3>
-  <ul>
-    <li>Alles wird automatisch auf dem Gerät gespeichert und funktioniert offline. <b>Speichern</b> legt eine Kopie in der Bibliothek ab, <b>Datei ↓</b> sichert als Datei.</li>
-    <li>PNG/JPG = aktuelles Bild, GIF und MP4 = komplette Animation (MP4 je nach Browser, sonst WebM).</li>
-  </ul>
-  <h3>Anleitung als PDF</h3>
+  </details>
+
+  <details><summary>Schritt 9: Anleitung als PDF</summary>
   <ul>
     <li><b>PDF</b> oben öffnet die Schritt-für-Schritt-Anleitung: pro Phase ein kleines Bild mit Laufwegen, daneben <b>Ablauf</b>, <b>Schwerpunkte</b> und <b>Korrekturhinweise</b> – 8 oder 10 Phasen pro DIN-A4-Seite.</li>
-    <li>Die Texte werden aus den Aktionen und Laufwegen vorgeschlagen. Einfach hineinschreiben, um sie zu ergänzen oder zu korrigieren – sie bleiben mit dem Board gespeichert. „↺ Vorschlag“ setzt eine Phase zurück.</li>
-    <li>Oben auf der ersten Seite steht eine <b>Legende</b>: Angriff, Abwehr, Ball, Laufwege, Pass, Torwurf und alle im Board benutzten Aktionssymbole.</li>
-    <li>Unten ist Platz für allgemeine Ergänzungen und Korrekturhinweise, die am Ende des PDFs stehen.</li>
+    <li>Titel, Ziel/Beschreibung und Bildausschnitt (Angriffshälfte oder ganzes Feld) einstellen.</li>
+    <li>Die Texte werden aus Aktionen und Laufwegen vorgeschlagen. Einfach hineinschreiben, um zu ergänzen oder zu korrigieren – sie bleiben mit dem Board gespeichert. <b>„↺ Vorschlag“</b> setzt eine Phase zurück.</li>
+    <li>Oben auf der ersten Seite steht eine <b>Legende</b>, unten ein Kasten für allgemeine Ergänzungen und Korrekturhinweise.</li>
   </ul>
+  </details>
+
+  <details><summary>Tastenkürzel (PC)</summary>
+  <table>
+    <tr><td>Leertaste</td><td>Abspielen / Pause</td><td>← →</td><td>Einzelbild</td></tr>
+    <tr><td>Entf</td><td>Löschen</td><td>Strg+Z / Strg+Y</td><td>Rückgängig / Wiederholen</td></tr>
+    <tr><td>Strg+D</td><td>Duplizieren</td><td>Strg+A</td><td>Alles auswählen</td></tr>
+    <tr><td>Esc</td><td>Auswahl aufheben</td><td>Shift + Klick</td><td>Mehrere auswählen</td></tr>
+    <tr><td>Doppelklick auf Linie</td><td>Punkt hinzufügen</td><td>Doppelklick auf Punkt</td><td>Punkt entfernen</td></tr>
+  </table>
+  </details>
   <div class="btns"><button onclick="closeModal('mHelp')">Schließen</button></div>
 </div></div>
 
