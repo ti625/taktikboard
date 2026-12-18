@@ -88,6 +88,14 @@ footer{background:#0f1b2d;border-top:1px solid #22324a;padding:6px 10px;display:
 progress{width:100%;height:14px;accent-color:#e8b923}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#e8b923;color:#111;padding:8px 14px;border-radius:8px;font-weight:600;display:none;z-index:30}
 #sideToggle{display:none}
+.pdfgrid{display:grid;grid-template-columns:140px 1fr;gap:6px 10px;align-items:center;margin:10px 0}
+#mPdf textarea,#mPdf input{width:100%;box-sizing:border-box;font:inherit;font-size:13px;background:#0b1422;color:#e5e7eb;border:1px solid #2b3d58;border-radius:6px;padding:5px 7px}
+.pdph{display:grid;grid-template-columns:150px 1fr;gap:8px;border-top:1px solid #22324a;padding:8px 0}
+.pdph canvas{width:150px;border-radius:6px;background:#3b4a5c}
+.pdph .f{display:grid;gap:4px}
+.pdph .lbl{font-size:11px;color:#94a3b8;margin-bottom:-2px}
+.pdph .hd{display:flex;gap:6px;align-items:center}
+.pdph .hd b{color:#e8b923;white-space:nowrap}
 @media (max-width:1000px){#side{width:250px}}
 @media (max-width:760px){
   #sideToggle{display:inline-block}
@@ -123,6 +131,7 @@ progress{width:100%;height:14px;accent-color:#e8b923}
     <button id="bJPG">JPG</button>
     <button id="bGIF">GIF</button>
     <button id="bVid" title="Video (MP4, sonst WebM)">MP4</button>
+    <button id="bPdf" title="Schritt-für-Schritt-Anleitung als PDF (Texte bearbeiten)">PDF</button>
     <button id="bJson" title="Board als Datei sichern">Datei ↓</button>
     <button id="bImport" title="Board-Datei laden">Datei ↑</button>
   </div>
@@ -229,6 +238,12 @@ progress{width:100%;height:14px;accent-color:#e8b923}
     <li>Alles wird automatisch auf dem Gerät gespeichert und funktioniert offline. <b>Speichern</b> legt eine Kopie in der Bibliothek ab, <b>Datei ↓</b> sichert als Datei.</li>
     <li>PNG/JPG = aktuelles Bild, GIF und MP4 = komplette Animation (MP4 je nach Browser, sonst WebM).</li>
   </ul>
+  <h3>Anleitung als PDF</h3>
+  <ul>
+    <li><b>PDF</b> oben öffnet die Schritt-für-Schritt-Anleitung: pro Phase ein kleines Bild mit Laufwegen, daneben <b>Ablauf</b>, <b>Schwerpunkte</b> und <b>Korrekturhinweise</b> – 8 oder 10 Phasen pro DIN-A4-Seite.</li>
+    <li>Die Texte werden aus den Aktionen und Laufwegen vorgeschlagen. Einfach hineinschreiben, um sie zu ergänzen oder zu korrigieren – sie bleiben mit dem Board gespeichert. „↺ Vorschlag“ setzt eine Phase zurück.</li>
+    <li>Unten ist Platz für allgemeine Ergänzungen und Korrekturhinweise, die am Ende des PDFs stehen.</li>
+  </ul>
   <div class="btns"><button onclick="closeModal('mHelp')">Schließen</button></div>
 </div></div>
 
@@ -236,6 +251,25 @@ progress{width:100%;height:14px;accent-color:#e8b923}
   <h2>Bibliothek</h2>
   <div id="libList"></div>
   <div class="btns"><button onclick="closeModal('mLib')">Schließen</button></div>
+</div></div>
+
+<div class="modal" id="mPdf"><div class="box" style="max-width:860px">
+  <h2>Anleitung als PDF – Schritt für Schritt</h2>
+  <div class="muted">Pro Phase steht ein kleines Bild mit Laufwegen, daneben Ablauf, Schwerpunkte und Korrekturhinweise. Texte werden automatisch vorgeschlagen und können frei ergänzt oder korrigiert werden – sie werden mit dem Board gespeichert.</div>
+  <div class="pdfgrid">
+    <label>Titel</label><input id="pdTitle" placeholder="z. B. Auftakthandlung Kreuzung RM/RL">
+    <label>Ziel / Beschreibung</label><textarea id="pdGoal" rows="2" placeholder="Worum geht es in dieser Auftakthandlung?"></textarea>
+    <label>Phasen pro Seite</label><select id="pdPer"><option value="8">8 (2 × 4)</option><option value="10" selected>10 (2 × 5)</option></select>
+    <label>Bildausschnitt</label><select id="pdView"><option value="att">Angriffshälfte</option><option value="full">Ganzes Feld</option></select>
+  </div>
+  <div id="pdList"></div>
+  <h3>Ergänzungen &amp; allgemeine Korrekturhinweise</h3>
+  <textarea id="pdNotes" rows="3" style="width:100%" placeholder="Was ist allgemein zu beachten? Was wurde im Training korrigiert?"></textarea>
+  <div class="btns">
+    <button id="pdMake" style="background:#e8b923;color:#111;font-weight:700">PDF erstellen</button>
+    <button id="pdAuto" title="Leere Textfelder mit Vorschlägen füllen">Leere Felder vorschlagen</button>
+    <button onclick="closeModal('mPdf')">Schließen</button>
+  </div>
 </div></div>
 
 <div class="modal" id="mBusy"><div class="box" style="max-width:420px">
@@ -269,7 +303,7 @@ const EASE_N = { linear: 'gleichmäßig', smooth: 'anlaufen & abbremsen', accel:
 const ease = (k, t) => (EASE[k] || EASE.linear)(t);
 
 const TEAM = { A: { n: 'Angriff', c: '#1d4ed8', tw: '#0f766e' }, D: { n: 'Abwehr', c: '#dc2626', tw: '#c2410c' } };
-const POS = { A: ['TW', 'LA', 'RL', 'RM', 'RR', 'RA', 'KM', '7.', ''], D: ['TW', 'AR', 'HR', 'IR', 'IL', 'HL', 'AL', ''] };
+const POS = { A: ['TW', 'LA', 'RL', 'RML', 'RM', 'RMR', 'RR', 'RA', 'KM', '7.', ''], D: ['TW', 'AR', 'HR', 'IR', 'IL', 'HL', 'AL', ''] };
 
 /* ---------- Spielsysteme ---------- */
 function sixX(y, d) { // x-Position im Abstand d vom rechten Torraum-Bogen
@@ -281,10 +315,11 @@ const P = (pos, x, y) => ({ pos, x, y }), Q = (pos, y, d) => ({ pos, y, x: sixX(
 const TWA = P('TW', 1.2, 10), TWD = P('TW', 39.3, 10), LA = P('LA', 38.6, 1.4), RA = P('RA', 38.6, 18.6);
 const ATTACK = {
   '3:3': [TWA, LA, P('RL', 29.8, 4.6), P('RM', 28.6, 10), P('RR', 29.8, 15.4), RA, P('KM', 33.7, 10.6)],
-  '4:2': [TWA, LA, P('RL', 29.6, 6.3), P('RR', 29.6, 13.7), RA, P('KM', 33.7, 8), P('KM', 33.7, 12.2)],
-  '2:4': [TWA, LA, P('RL', 29.4, 7.4), P('RR', 29.4, 12.6), RA, P('KM', 33.7, 7.2), P('KM', 33.7, 12.8)],
-  '1:5': [TWA, LA, P('RM', 28.8, 10), RA, P('KM', 34, 5.6), P('KM', 33.6, 10), P('KM', 34, 14.4)],
+  '4 Rückraum (RL, RML, RMR, RR)': [TWA, LA, P('RL', 29.9, 4.8), P('RML', 28.7, 8.3), P('RMR', 28.7, 11.7), P('RR', 29.9, 15.2), RA],
+  '4:2 (KM zw. HR/IR + IL/HL)': [TWA, LA, P('RL', 29.4, 7.4), P('RR', 29.4, 12.6), RA, P('KM', 33.5, 6.85), P('KM', 33.5, 13.15)],
+  '5:1': [TWA, LA, P('RM', 28.8, 10), RA, P('KM', 34, 5.6), P('KM', 33.6, 10), P('KM', 34, 14.4)],
   '7 gegen 6': [LA, P('RL', 29.8, 4.6), P('RM', 28.6, 10), P('RR', 29.8, 15.4), RA, P('KM', 33.7, 8.4), P('7.', 33.7, 12.4)],
+  '7:5 (2 KM links/rechts vom IM)': [LA, P('RL', 29.8, 4.6), P('RM', 28.6, 10), P('RR', 29.8, 15.4), RA, P('KM', 33.4, 8.2), P('KM', 33.4, 11.8)],
   '6 gegen 6 – 3 Rückraum + 3 Kreis': [TWA, P('RL', 29.8, 5.2), P('RM', 28.6, 10), P('RR', 29.8, 14.8), P('KM', 34.2, 4.4), P('KM', 33.6, 10), P('KM', 34.2, 15.6)],
 };
 const g = 6.6;
@@ -373,7 +408,7 @@ function placeTeam(team, list) {
 }
 function newDoc(withTeams = true) {
   doc = { v: 1, objects: [], steps: [] };
-  if (withTeams) { placeTeam('D', DEFENSE['6:0']); doc.objects.push(mkBall(28, 10, null)); placeTeam('A', ATTACK['3:3']); }
+  if (withTeams) { placeTeam('D', DEFENSE['6:0']); doc.objects.push(mkBall(28, 10, null)); placeTeam('A', ATTACK['3:3']); doc.sys = { A: '3:3', D: '6:0' }; }
   return doc;
 }
 function demoDoc() {
@@ -991,6 +1026,7 @@ function runAction(key, pl, forceNew, noSym, ex = []) {
   if (useCur) { s = doc.steps[k - 1]; if (/^Phase \d+$/.test(s.name)) s.name = plan.name; s.dur = Math.max(s.dur, plan.dur); }
   else { s = { id: uid(), name: plan.name, dur: plan.dur, moves: {} }; doc.steps.splice(k, 0, s); k++; }
   Object.assign(s.moves, plan.moves);
+  (s.acts = s.acts || []).push({ key, pid: pl.id });
   if (!noSym) { const sym = mkSymbol(key, 0, 0, s.id); sym.attach = pl.id; sym.size = 0.8; doc.objects.push(sym); }
   ui.step = k; ui.time = phaseStarts()[k];
   if (plan.then) { const nxt = byId(plan.then.pid); if (nxt) runAction(plan.then.key, nxt, true, true, plan.then.ex); }
@@ -1520,7 +1556,8 @@ function applySystem(team) {
   if (!list) return;
   const hasMoves = doc.steps.some(s => players().some(p => p.team === team && s.moves[p.id]));
   if (hasMoves && !confirm('Die bisherigen Spieler dieser Mannschaft und ihre Bewegungen werden ersetzt. Fortfahren?')) return;
-  placeTeam(team, list); selectStep(0); setSel([]); commit();
+  placeTeam(team, list); doc.sys = { ...(doc.sys || {}), [team]: v.startsWith('t:') ? v.slice(2) : customSystems().find(s => 'c:' + s.id === v)?.name };
+  selectStep(0); setSel([]); commit();
 }
 function saveSystem(team) {
   const ps = players().filter(p => p.team === team);
@@ -1677,6 +1714,265 @@ async function exportVideo() {
   if (!mime.includes('mp4')) toast('Dieser Browser kann kein MP4 aufnehmen – Video wurde als WebM gespeichert.');
 }
 
+/* ---------- Anleitung als PDF: Ablauf, Schwerpunkte, Korrekturhinweise pro Phase ----------
+   Texte stehen in doc.steps[i].{txt,focus,fix} (Phase 0 = Ausgangsstellung in doc.sheet.p0).
+   Nicht gesetzt (undefined) = automatischer Vorschlag aus Aktionen und Laufwegen. */
+const TIPS = {
+  pf: ['• Deutlicher Schritt in die Täuschrichtung, Ball sicher halten\n• Danach explosiver Richtungswechsel', '• Täuschung zu klein oder zu langsam – Gegner reagiert nicht\n• Ball nicht ungeschützt vor dem Körper'],
+  wf: ['• Wurfarm hoch, Wurfauslage glaubhaft zeigen\n• Abwehr zum Blocken/Heraustreten verleiten', '• Täuschung zu früh abgebrochen\n• Nach der Täuschung Tempo nach vorn halten'],
+  kr: ['• Ballführer läuft diagonal Richtung Tor an und bindet seinen Gegenspieler\n• Partner startet zeitversetzt und läuft hinter dem Ballführer vorbei\n• Kurzer, sicherer Pass am Kreuzungspunkt', '• Partner startet zu früh – erst, wenn der Ballführer gebunden hat\n• Ballführer läuft zu flach/quer statt Richtung Tor\n• Pass zu früh oder hinter den Körper'],
+  dkr: ['• Erste Kreuzung mit Torgefahr, zweite sofort anschließen\n• Tempo über beide Kreuzungen hochhalten', '• Pause zwischen den Kreuzungen – Abwehr sortiert sich\n• Laufwege zu eng, Spieler behindern sich'],
+  ein: ['• Mit Tempo in die Lücke zwischen zwei Abwehrspielern einlaufen\n• Als zweiter Kreisläufer Kontakt zur Abwehr suchen', '• Zu früh am Kreis – Lauf auf das Spiel abstimmen\n• Nicht in den Torraum treten'],
+  par: ['• Mit Tempo auf die Lücke stoßen, Gegenspieler binden\n• Pass im richtigen Moment, Nebenmann startet in die Tiefe', '• Zu spät abgespielt – Abwehr kann übergeben\n• Nebenmann wartet statt mitzulaufen'],
+  sp: ['• Stabile, breite Sperre, Arme am Körper\n• Sperre auf die Seite stellen, zu der der Ballführer zieht', '• Sperre bewegt sich (Stürmerfoul)\n• Falsche Seite – Ballführer läuft in die Sperre'],
+  abr: ['• Nach der Sperre zum Ball abrollen, Blickkontakt halten\n• Hand als Anspielziel zeigen', '• Abrollen zu spät oder vom Ball weg\n• Zu nah am Torraum'],
+  pw: ['• Positionen mit Tempo tauschen, Räume sofort besetzen\n• Absprache: wer läuft zuerst?', '• Beide stehen gleichzeitig auf derselben Position\n• Breite des Spiels geht verloren'],
+  db: ['• Lücke zwischen zwei Abwehrspielern attackieren\n• Körper zwischen die Gegner bringen, Ball schützen', '• Zu weit außen angesetzt\n• Zu spät beschleunigt – Lücke ist schon zu'],
+  sw: ['• Explosiver Absprung, hoher Wurfarm\n• Torwart beobachten, bevorzugt ins lange Eck', '• Absprung zu nah am Abwehrspieler\n• Wurfarm zu tief – wird geblockt'],
+  ht: ['• Zum Ballbesitzer heraustreten, Wurfarmseite zustellen\n• Aktive Arme, auf den Fußballen', '• Zu spät oder zu weit heraus – Lücke dahinter\n• Nach dem Heraustreten schnell zurück'],
+  bht: ['• Ballorientiert heraustreten, Druck auf den Ballführer\n• Nachbarn sichern nach innen ab', '• Heraustreten ohne Absicherung\n• Falsche Seite zugestellt'],
+  vs: ['• Ganze Abwehr verschiebt zur Ballseite\n• Abstände halten, Nachbarn helfen', '• Einzelne bleiben stehen – Lücken entstehen\n• Zu weit verschoben – ballferne Seite offen'],
+  as: ['• Nach dem Heraustreten zügig zur 6-m-Linie zurück\n• Kreisläufer im Blick behalten', '• Absinken zu langsam\n• Ball aus den Augen verloren'],
+  vg: ['• Weit vorgezogen Pass- und Laufwege stören\n• Angreifer früh unter Druck setzen', '• Zu weit weg vom Nachbarn – Durchbruchgefahr\n• Rückweg zu langsam'],
+  bl: ['• Arme hoch und gestreckt, Wurfarmseite blocken\n• Absprung zeitgleich mit dem Werfer', '• Zu früh gesprungen\n• Arme gespreizt statt geschlossen'],
+  dp: ['• Zwei Abwehrspieler nehmen den Ballführer in die Zange\n• Durchbruchsweg und Passweg zustellen', '• Nur einer geht – kein Druck\n• Freier Angreifer wird nicht abgesichert'],
+  st: ['• Ball aus der Prell- oder Passbewegung herausspielen\n• Seitlich am Gegner vorbei', '• Foulgefahr – Körperkontakt vermeiden\n• Position ohne Absicherung verlassen'],
+  bg: ['• Angreifer auf seinem Laufweg begleiten\n• Zwischen Gegner und Tor bleiben', '• Zu großer Abstand\n• Übergabe nicht abgesprochen'],
+  md: ['• Direkten Gegenspieler eng decken\n• Anspiel verhindern', '• Ball nicht im Blick\n• Laufwege nicht mitgegangen'],
+  ue: ['• Angreifer bis zur Übergabe begleiten, dann an den Nachbarn übergeben\n• Laut ansagen', '• Übergabe zu früh oder ohne Absprache\n• Beide bleiben beim selben Angreifer'],
+  kue: ['• Kreisläufer weitergeben, Nachbar übernimmt sofort\n• Körperkontakt zum Kreisläufer halten', '• Kreisläufer steht kurz frei\n• Keine Absprache'],
+  pass: ['• Schneller, genauer Pass in den Lauf\n• Empfänger zeigt die Hand als Ziel', '• Pass zu langsam oder hinter den Mitspieler\n• Vorher nicht zum Empfänger geschaut'],
+  wurf: ['• Wurf aus vollem Lauf, Torwart beobachten\n• Bevorzugt ins lange Eck', '• Wurf zu zentral auf den Torwart\n• Wurfvorbereitung zu lang'],
+  twp: ['• Torwart steht im Winkel zum Werfer, reagiert auf die Wurfhand', '• Zu früh bewegt\n• Grundstellung zu tief im Tor'],
+  abp: ['• Sofort zum Abpraller laufen, Ball sichern', '• Zu spät nachgesetzt\n• Gegenspieler nicht abgeschirmt'],
+  bv: ['• Nach Ballgewinn sofort umschalten (Gegenstoß)', '• Ursache des Ballverlusts besprechen (Pass, Technik, Entscheidung)'],
+  dri: ['• Prellen mit Blick nach vorn, Ball schützen', '• Zu lange geprellt – Spiel wird langsam\n• Ball zu hoch'],
+};
+const TIPS0 = ['• Grundaufstellung einnehmen, Breite und Tiefe halten\n• Ball läuft sicher, Blickkontakt zum Nebenmann', '• Abstände zu eng\n• Positionen nicht besetzt'];
+const TIPSX = ['• Laufwege mit Tempo und richtigem Timing\n• Blick zum Ball, anspielbereit sein', '• Zu früh gestartet – Timing abstimmen\n• Abstände zu eng'];
+const plLabel = o => !o ? '?' : o.pos || (o.num != null ? '#' + o.num : o.team === 'D' ? 'Abwehrspieler' : 'Spieler');
+const sheet = () => doc.sheet = doc.sheet || {};
+function moveWords(o, S, m) {
+  if (m.bump) return 'täuscht an';
+  const E = { x: m.x, y: m.y }, d = dist(S, E), late = m.t0 > 0.15 ? ' (verzögert)' : '';
+  if (d < 0.3) return m.jump ? 'springt hoch' + late : 'bleibt stehen';
+  const dx = E.x - S.x, inw = Math.abs(E.y - 10) < Math.abs(S.y - 10) - 0.5, outw = Math.abs(E.y - 10) > Math.abs(S.y - 10) + 0.5;
+  const side = inw ? 'nach innen' : outw ? 'nach außen' : '';
+  if (o.team === 'A') {
+    if (m.jump) return 'springt ab' + late;
+    if (goalDist(E) < 7.2 && goalDist(S) > 7.8) return `läuft ${side ? side + ' ' : ''}zum Kreis ein` + late;
+    if (dx > 0.8) return `stößt ${side ? side + ' ' : ''}Richtung Tor` + late;
+    if (dx < -0.8) return `setzt sich ${side ? side + ' ' : ''}ab` + late;
+    return `läuft ${side || 'quer'}` + late;
+  }
+  if (o.pos === 'TW') return 'reagiert auf den Wurf';
+  if (m.jump) return 'springt zum Block' + late;
+  if (dx < -0.8) return `tritt ${side ? side + ' ' : ''}heraus` + late;
+  if (dx > 0.8) return `sinkt ${side ? side + ' ' : ''}ab` + late;
+  return `verschiebt ${side || 'seitlich'}` + late;
+}
+function autoPhase(k) {
+  if (!k) {
+    const hold = doc.objects.find(o => o.type === 'ball' && o.holder), sy = doc.sys || {}, L = [];
+    if (sy.A || sy.D) L.push(`Angriff ${sy.A || '–'} gegen Abwehr ${sy.D || '–'}`);
+    if (hold) L.push(`Ball bei ${plLabel(byId(hold.holder))}`);
+    return { txt: L.join('\n') || 'Ausgangsstellung', focus: TIPS0[0], fix: TIPS0[1] };
+  }
+  const s = doc.steps[k - 1], st0 = stateAt(phaseStarts()[k - 1]), ev = [], acts = (s.acts || []).filter(x => SYMK[x.key] && byId(x.pid));
+  const byTeam = { A: [], D: [] };
+  for (const id in s.moves) {
+    const o = byId(id), m = s.moves[id]; if (!o || o.hidden) continue;
+    if (o.type === 'ball') {
+      const h = st0.b[id]?.holder, from = h ? plLabel(byId(h)) : '';
+      ev.push([m.t0, m.kind === 'pass' ? `Pass ${from ? from + ' ' : ''}→ ${plLabel(byId(m.target))}` : m.kind === 'shot' ? `Torwurf${from ? ' ' + from : ''}` : 'Ball wird frei gespielt']);
+    } else if (o.type === 'player' && st0.p[id]) byTeam[o.team === 'D' ? 'D' : 'A'].push([m.t0, o, moveWords(o, st0.p[id], m)]);
+  }
+  for (const t of ['A', 'D']) {
+    const l = byTeam[t];
+    if (t === 'D' && l.length > 3 && l.every(x => /verschiebt/.test(x[2]))) ev.push([Math.min(...l.map(x => x[0])), `Abwehr verschiebt (${l.map(x => plLabel(x[1])).join(', ')})`]);
+    else for (const [t0, o, w] of l) ev.push([t0, `${plLabel(o)} ${w}`]);
+  }
+  ev.sort((a, b) => a[0] - b[0]);
+  const head = acts.map(x => `${SYMK[x.key].n} (${plLabel(byId(x.pid))})`);
+  const txt = [head.length ? 'Aktion: ' + head.join(', ') : '', ...ev.map(e => '• ' + e[1])].filter(Boolean).join('\n');
+  let keys = [...new Set(acts.map(x => x.key))].filter(x => TIPS[x]).slice(0, 2);
+  if (!keys.length) { const bmv = Object.values(s.moves).find(m => m.kind); if (bmv) keys = [bmv.kind === 'shot' ? 'wurf' : 'pass']; }
+  const tp = keys.length ? keys.map(x => TIPS[x]) : [TIPSX];
+  return { txt: txt || 'Keine Bewegung in dieser Phase.', focus: tp.map(x => x[0]).join('\n'), fix: tp.map(x => x[1]).join('\n') };
+}
+function phaseText(k) {
+  const s = k ? doc.steps[k - 1] : (sheet().p0 || {}), a = autoPhase(k);
+  return { name: k ? s.name : (s.name ?? 'Ausgangsstellung'), dur: k ? s.dur : 0, txt: s.txt ?? a.txt, focus: s.focus ?? a.focus, fix: s.fix ?? a.fix };
+}
+const PDF_VIEWS = { att: { cx: 30.9, cy: 10, w: 19.4, h: 20.6 }, full: VIEWS.full }; // engerer Ausschnitt fürs Blatt
+const VIEW_AR = v => PDF_VIEWS[v].w / PDF_VIEWS[v].h;
+function phaseImage(c, k, view) { // Bild einer Phase: Startaufstellung + Laufwege dieser Phase, feste Draufsicht
+  const keep = { view: ui.view, rot: ui.rot, zoom: ui.zoom, panX: ui.panX, panY: ui.panY, camera: ui.camera, paths: ui.paths, sel: ui.sel, ballDrag: ui.ballDrag };
+  VIEWS._pdf = PDF_VIEWS[view];
+  Object.assign(ui, { view: '_pdf', rot: ui.rot % 180 ? 0 : ui.rot, zoom: 1, panX: 0, panY: 0, camera: 'fixed', paths: 'cur', sel: new Set(), ballDrag: null });
+  try { render(c.getContext('2d'), c.width, c.height, k ? phaseStarts()[k - 1] + 1e-6 : 0, { k: 1 }); }
+  finally { Object.assign(ui, keep); delete VIEWS._pdf; }
+}
+function openPdf() {
+  if (ui.playing) pause();
+  const sh = sheet();
+  $('#pdTitle').value = sh.title ?? doc.name ?? ''; $('#pdGoal').value = sh.goal || ''; $('#pdNotes').value = sh.notes || '';
+  $('#pdPer').value = String(sh.per || 10); $('#pdView').value = sh.view || 'att';
+  renderPdfList(); $('#mPdf').classList.add('on');
+}
+function renderPdfList() {
+  const L = $('#pdList'), view = sheet().view || 'att', ar = VIEW_AR(view); L.innerHTML = '';
+  for (let k = 0; k <= doc.steps.length; k++) {
+    const t = phaseText(k), d = document.createElement('div'); d.className = 'pdph';
+    d.innerHTML = `<div><canvas width="300" height="${Math.round(300 / ar)}"></canvas></div><div class="f">
+      <div class="hd"><b>${k}.</b><input data-f="name"><button data-r title="Texte dieser Phase wieder automatisch vorschlagen">↺ Vorschlag</button></div>
+      <div class="lbl">Ablauf (Erklärung)</div><textarea data-f="txt" rows="3"></textarea>
+      <div class="lbl">Schwerpunkte</div><textarea data-f="focus" rows="2"></textarea>
+      <div class="lbl">Korrekturhinweise</div><textarea data-f="fix" rows="2"></textarea></div>`;
+    const tgt = () => k ? doc.steps[k - 1] : (sheet().p0 = sheet().p0 || {});
+    d.querySelectorAll('[data-f]').forEach(el => {
+      el.value = t[el.dataset.f] || '';
+      if (el.tagName === 'TEXTAREA') el.rows = Math.min(8, Math.max(2, el.value.split('\n').length));
+      el.onchange = () => { tgt()[el.dataset.f] = el.value; commit(); };
+    });
+    d.querySelector('[data-r]').onclick = () => { const s = tgt(); delete s.txt; delete s.focus; delete s.fix; commit(); renderPdfList(); };
+    phaseImage(d.querySelector('canvas'), k, view);
+    L.appendChild(d);
+  }
+}
+const pdSet = (f, v) => { sheet()[f] = v; commit(); };
+$('#pdTitle').onchange = e => pdSet('title', e.target.value);
+$('#pdGoal').onchange = e => pdSet('goal', e.target.value);
+$('#pdNotes').onchange = e => pdSet('notes', e.target.value);
+$('#pdPer').onchange = e => pdSet('per', +e.target.value);
+$('#pdView').onchange = e => { pdSet('view', e.target.value); renderPdfList(); };
+$('#pdAuto').onclick = () => {
+  for (const s of [...doc.steps, sheet().p0 || {}]) for (const f of ['txt', 'focus', 'fix']) if (s[f] != null && !s[f].trim()) delete s[f];
+  commit(); renderPdfList(); toast('Leere Felder wurden mit Vorschlägen gefüllt');
+};
+$('#pdMake').onclick = async () => {
+  document.activeElement?.blur?.(); // offene Eingabe übernehmen
+  try { busy('PDF wird erstellt …', 0.1); await nextFrame(); download(await buildPdf(), fname('pdf')); }
+  catch (err) { console.error(err); alert('PDF konnte nicht erstellt werden: ' + err.message); }
+  finally { closeModal('mBusy'); }
+};
+
+function wrapText(c, text, w) {
+  const out = [];
+  for (const para of String(text || '').split('\n')) {
+    if (!para.trim()) { out.push(''); continue; }
+    let line = '';
+    for (const word of para.trim().split(/\s+/)) { const t = line ? line + ' ' + word : word; if (!line || c.measureText(t).width <= w) line = t; else { out.push(line); line = '  ' + word; } }
+    out.push(line);
+  }
+  while (out.length && out[out.length - 1] === '') out.pop();
+  return out;
+}
+function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+const FONT = 'Helvetica, Arial, sans-serif';
+function drawSections(c, secs, x, y, w, h, mm, maxFs = 3.0) { // Textabschnitte mit automatisch passender Schriftgröße
+  let fs = maxFs * mm, lay;
+  for (; ; fs -= 0.1 * mm) {
+    let tot = 0; lay = [];
+    for (const [lab, txt, col] of secs) {
+      c.font = `${fs}px ${FONT}`; const lines = wrapText(c, txt, w);
+      lay.push([lab, lines, col]); tot += fs * 1.15 + lines.length * fs * 1.2 + fs * 0.45;
+    }
+    if (tot <= h || fs <= 2.0 * mm) break;
+  }
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.textBaseline = 'top'; c.textAlign = 'left';
+  let yy = y;
+  for (const [lab, lines, col] of lay) {
+    c.font = `700 ${fs * 0.88}px ${FONT}`; c.fillStyle = col; c.fillText(lab.toUpperCase(), x, yy); yy += fs * 1.15;
+    c.font = `${fs}px ${FONT}`; c.fillStyle = '#1f2937';
+    for (const l of lines) { c.fillText(l, x, yy); yy += fs * 1.2; }
+    yy += fs * 0.45;
+  }
+  c.restore();
+}
+async function buildPdf() {
+  const sh = sheet(), per = sh.per === 8 ? 8 : 10, rows = per / 2, view = sh.view || 'att', ar = VIEW_AR(view);
+  const W = 1654, H = 2339, mm = W / 210, items = doc.steps.map((_, i) => i + 1); items.unshift(0);
+  const title = (sh.title ?? doc.name ?? '').trim() || 'Auftakthandlung', goal = (sh.goal || '').trim(), notes = (sh.notes || '').trim();
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  // Kopf Seite 1 höher (Titel, Ziel), Folgeseiten schmal; Zellhöhe auf allen Seiten gleich
+  x.font = `${3.1 * mm}px ${FONT}`; const goalL = goal ? wrapText(x, goal, 190 * mm).slice(0, 3) : [];
+  const top1 = 10 + 13 + goalL.length * 4.4 + 2, topN = 19, bottom = 297 - 12;
+  const cellH = (bottom - top1) / rows, colW = (190 - 5) / 2;
+  const pagesItems = []; for (let i = 0; i < items.length; i += per) pagesItems.push(items.slice(i, i + per));
+  let notesPage = -1, notesY = 0;
+  if (notes) {
+    const last = pagesItems.length - 1, used = Math.ceil(pagesItems[last].length / 2), y0 = (last ? topN : top1) + used * cellH;
+    if (bottom - y0 >= 28) { notesPage = last; notesY = y0; } else { pagesItems.push([]); notesPage = pagesItems.length - 1; notesY = topN; }
+  }
+  const N = pagesItems.length, sys = doc.sys || {}, jpegs = [];
+  const info = [sys.A && `Angriff ${sys.A}`, sys.D && `Abwehr ${sys.D}`, `${doc.steps.length} Phasen`, `${total().toFixed(1).replace('.', ',')} s`, new Date().toLocaleDateString('de-DE')].filter(Boolean).join('  ·  ');
+  const img = document.createElement('canvas');
+  for (let p = 0; p < N; p++) {
+    busy(`PDF wird erstellt … Seite ${p + 1}/${N}`, (p + 0.5) / N); await nextFrame();
+    x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.textBaseline = 'top'; x.textAlign = 'left';
+    let top;
+    if (p === 0) {
+      x.fillStyle = '#13223a'; x.font = `700 ${6.2 * mm}px ${FONT}`; x.fillText(title, 10 * mm, 10 * mm, 190 * mm);
+      x.fillStyle = '#64748b'; x.font = `${2.8 * mm}px ${FONT}`; x.fillText(info, 10 * mm, 18.2 * mm, 190 * mm);
+      x.fillStyle = '#1f2937'; x.font = `${3.1 * mm}px ${FONT}`; goalL.forEach((l, i) => x.fillText(l, 10 * mm, (23 + i * 4.4) * mm));
+      top = top1;
+    } else {
+      x.fillStyle = '#13223a'; x.font = `700 ${4 * mm}px ${FONT}`; x.fillText(title, 10 * mm, 10 * mm, 150 * mm);
+      top = topN;
+    }
+    x.strokeStyle = '#e8b923'; x.lineWidth = 0.6 * mm; x.beginPath(); x.moveTo(10 * mm, (top - 2.2) * mm); x.lineTo(200 * mm, (top - 2.2) * mm); x.stroke();
+    pagesItems[p].forEach((k, i) => {
+      const cx = (10 + (i % 2) * (colW + 5)) * mm, cy = (top + Math.floor(i / 2) * cellH) * mm, cw = colW * mm, ch = (cellH - 3) * mm, t = phaseText(k);
+      x.fillStyle = '#fff'; x.strokeStyle = '#cbd5e1'; x.lineWidth = 0.3 * mm; rrect(x, cx, cy, cw, ch, 2 * mm); x.fill(); x.stroke();
+      // Kopfzeile: Nummer, Name, Dauer
+      const hh = 6.2 * mm; x.save(); rrect(x, cx, cy, cw, ch, 2 * mm); x.clip(); x.fillStyle = '#eef2f7'; x.fillRect(cx, cy, cw, hh); x.restore();
+      x.fillStyle = '#13223a'; x.beginPath(); x.arc(cx + 4 * mm, cy + hh / 2, 2.4 * mm, 0, 7); x.fill();
+      x.fillStyle = '#fff'; x.font = `700 ${2.8 * mm}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(k), cx + 4 * mm, cy + hh / 2 + 0.1 * mm);
+      x.textAlign = 'left'; x.fillStyle = '#13223a'; x.font = `700 ${3.2 * mm}px ${FONT}`; x.fillText(t.name || `Phase ${k}`, cx + 8 * mm, cy + hh / 2 + 0.1 * mm, cw - 22 * mm);
+      if (k) { x.textAlign = 'right'; x.fillStyle = '#64748b'; x.font = `${2.6 * mm}px ${FONT}`; x.fillText(`${t.dur.toFixed(1).replace('.', ',')} s`, cx + cw - 2.5 * mm, cy + hh / 2 + 0.1 * mm); x.textAlign = 'left'; }
+      // Bild links (klein), Text daneben
+      const pad = 1.8 * mm, ih0 = ch - hh - 2 * pad, iw = Math.min(ih0 * ar, cw * 0.44), ih = iw / ar, ix = cx + pad, iy = cy + hh + pad;
+      img.width = Math.round(iw); img.height = Math.round(ih); phaseImage(img, k, view);
+      x.save(); rrect(x, ix, iy, iw, ih, 1.2 * mm); x.clip(); x.drawImage(img, ix, iy, iw, ih); x.restore();
+      const tx = ix + iw + 2.5 * mm, tw = cx + cw - pad - tx;
+      drawSections(x, [['Ablauf', t.txt, '#1d4ed8'], ['Schwerpunkte', t.focus, '#0f766e'], ['Korrekturhinweise', t.fix, '#b91c1c']].filter(s => (s[1] || '').trim()), tx, iy, tw, ch - hh - 2 * pad, mm);
+    });
+    if (p === notesPage) {
+      const nx = 10 * mm, ny = notesY * mm, nw = 190 * mm, nh = (bottom - notesY - 1) * mm;
+      x.fillStyle = '#fffbeb'; x.strokeStyle = '#e8b923'; x.lineWidth = 0.3 * mm; rrect(x, nx, ny, nw, nh, 2 * mm); x.fill(); x.stroke();
+      drawSections(x, [['Ergänzungen & Korrekturhinweise', notes, '#92400e']], nx + 3 * mm, ny + 2.5 * mm, nw - 6 * mm, nh - 5 * mm, mm, 3.4);
+    }
+    x.textBaseline = 'alphabetic'; x.fillStyle = '#94a3b8'; x.font = `${2.4 * mm}px ${FONT}`;
+    x.textAlign = 'left'; x.fillText('Erstellt mit Taktikboard', 10 * mm, 291 * mm);
+    x.textAlign = 'right'; x.fillText(`Seite ${p + 1} / ${N}`, 200 * mm, 291 * mm); x.textAlign = 'left';
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
+    jpegs.push(new Uint8Array(await b.arrayBuffer()));
+  }
+  return makePdf(jpegs, W, H, title);
+}
+function makePdf(jpegs, w, h, title) { // minimales PDF: je Seite ein JPEG über die ganze A4-Seite
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const put = s => { const b = typeof s === 'string' ? enc.encode(s) : s; parts.push(b); len += b.length; };
+  const obj = (n, dict, stream) => { offs[n] = len; put(`${n} 0 obj\n${dict}\n`); if (stream) { put('stream\n'); put(stream); put('\nendstream\n'); } put('endobj\n'); };
+  const pw = 595.28, ph = 841.89, n = jpegs.length, N = 4 + 3 * n;
+  const pdfStr = s => '(' + [...s].map(ch => { const k = ch.charCodeAt(0); return ch === '(' || ch === ')' || ch === '\\' ? '\\' + ch : k > 126 || k < 32 ? '\\' + (k > 255 ? 63 : k).toString(8).padStart(3, '0') : ch; }).join('') + ')';
+  put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, `<< /Type /Pages /Kids [${jpegs.map((_, i) => `${4 + 3 * i} 0 R`).join(' ')}] /Count ${n} >>`);
+  obj(3, `<< /Title ${pdfStr(title)} /Creator (Taktikboard) >>`);
+  jpegs.forEach((d, i) => {
+    const pg = 4 + 3 * i, ct = pg + 1, im = pg + 2, cs = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+    obj(pg, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`);
+    obj(ct, `<< /Length ${cs.length} >>`, enc.encode(cs));
+    obj(im, `<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${d.length} >>`, d);
+  });
+  const xs = len;
+  put(`xref\n0 ${N}\n0000000000 65535 f \n` + offs.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
+  put(`trailer\n<< /Size ${N} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${xs}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
 /* ---------- Allgemeine Oberfläche ---------- */
 function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 2600); }
 function renderAll() { renderTools(); renderSystems(); renderProps(); renderObjList(); renderTimeline(); updateUndo(); redraw(); }
@@ -1691,7 +1987,7 @@ $('#bUndo').onclick = undo; $('#bRedo').onclick = redo;
 $('#bNew').onclick = () => { if (confirm('Neues Board anlegen? Das aktuelle Board bleibt nur erhalten, wenn es in der Bibliothek gespeichert ist.')) { loadDoc(newDoc(true)); renderAll(); } };
 $('#bSave').onclick = saveToLib; $('#bLib').onclick = openLib;
 $('#bPNG').onclick = () => exportImage('png'); $('#bJPG').onclick = () => exportImage('jpeg');
-$('#bGIF').onclick = exportGIF; $('#bVid').onclick = exportVideo;
+$('#bGIF').onclick = exportGIF; $('#bVid').onclick = exportVideo; $('#bPdf').onclick = openPdf;
 $('#bJson').onclick = () => download(new Blob([JSON.stringify(doc, null, 1)], { type: 'application/json' }), fname('json'));
 $('#bImport').onclick = () => $('#fileIn').click();
 $('#bHelp').onclick = () => $('#mHelp').classList.add('on');
@@ -1777,6 +2073,10 @@ function selftest() {
     ok(x2, 'Kreuzungs-Aktion: Wege kreuzen sich');
     newDoc(true); ui.step = 0; ui.time = 0; runAction('dkr', players().find(o => o.pos === 'RM'));
     ok(doc.steps.length === 2, 'Doppelkreuzung = 2 Phasen');
+    ok(/kreuzung \(RM\)/i.test(autoPhase(1).txt) && /Pass RM → RL/.test(autoPhase(1).txt), 'Anleitung: Ablauftext ' + autoPhase(1).txt);
+    ok(autoPhase(1).focus.includes('Kreuzung') && autoPhase(2).fix.length > 5, 'Anleitung: Schwerpunkte/Korrektur');
+    ok(!ATTACK['1:5'] && !ATTACK['2:4'] && ATTACK['5:1'] && Object.keys(ATTACK).some(k => k.startsWith('4:2')), 'Angriffsvorlagen umbenannt');
+    for (const [k, l] of Object.entries(ATTACK)) for (const p of l) ok(p.pos !== 'KM' || goalDist(p) > 6, 'KM nicht im Torraum: ' + k);
   } catch (e) { errs.push('Fehler: ' + e.message); }
   doc = keep; toast = keepToast0; [ui.step, ui.time] = keepStep0;
   console.log(errs.length ? 'SELFTEST FAIL: ' + errs.join(' | ') : 'SELFTEST OK');
