@@ -218,7 +218,7 @@ progress{width:100%;height:14px;accent-color:#e8b923}
     <tr><td><span class="lg" style="background:#1d4ed8"></span> Blauer Kreis</td><td>Angriff</td></tr>
     <tr><td><span class="lg" style="background:#dc2626"></span> Roter Kreis</td><td>Abwehr</td></tr>
     <tr><td><span class="lg" style="background:#0f766e"></span> / <span class="lg" style="background:#c2410c"></span> Grün / Orange</td><td>Torwart des Angriffs / der Abwehr</td></tr>
-    <tr><td>Text im Kreis</td><td>Position (LA, RL, RML, RM, RMR, RR, RA, KM, 7., TW bzw. AL, HL, IL, IR, HR, AR) oder Nummer</td></tr>
+    <tr><td>Text im Kreis</td><td>Position (LA, RL, RML, RM, RMR, RR, RA, KM, 7., TW bzw. AL, HL, IL, IM, IR, HR, AR) oder Nummer</td></tr>
     <tr><td>Kleines Dreieck am Kreis</td><td>Blick- bzw. Laufrichtung</td></tr>
     <tr><td>Blasser Kreis</td><td>Startposition in der aktuellen Phase („Geist“)</td></tr>
     <tr><td>🔒</td><td>Spieler ist gesperrt und lässt sich nicht verschieben</td></tr>
@@ -255,8 +255,8 @@ progress{width:100%;height:14px;accent-color:#e8b923}
   <ol>
     <li>Unten in der Zeitleiste ist <b>„Aufstellung“</b> gewählt – das ist die Ausgangsposition.</li>
     <li>Rechts unter <b>Spielsysteme</b> Angriff und Abwehr wählen und auf <b>„aufstellen“</b> tippen.<br>
-      Angriff: 3:3 · 4 Rückraum (RL, RML, RMR, RR + LA, RA) · 4:2 (KM zwischen HR/IR und IL/HL) · 5:1 · 7 gegen 6 · 7:5 (2 KM links/rechts vom IM) · 3 Rückraum + 3 Kreis.<br>
-      Abwehr: 6:0 · 5:1 · 3:2:1 · 4:2 · 3:3 · 1:5 · 5:0+1 · 4:0+2 · Manndeckung.</li>
+      Angriff: 3:3 · 4 Rückraum (RL, RML, RMR, RR + LA, RA) · 4:2 (KM zwischen HR/IR und IL/HL) · 5:1 · 5:0 (Unterzahl, ohne KM) · 7 gegen 6 · 7:5 (2 KM links/rechts vom IM) · 3 Rückraum + 3 Kreis.<br>
+      Abwehr: 6:0 · 5:1 · 3:2:1 · 4:2 · 3:3 · 1:5 · 5:0 (Unterzahl) · 5:0+1 · 4:0+2 · Manndeckung.</li>
     <li>Spieler mit Finger oder Maus verschieben, bis die Aufstellung passt.</li>
     <li>Weitere Spieler links mit <b>+ Angriff</b> / <b>+ Abwehr</b> und einem Tipp aufs Feld setzen.</li>
     <li>Den <b>Ball</b> auf einen Spieler ziehen – dieser Spieler hat dann den Ball.</li>
@@ -434,7 +434,7 @@ const EASE_N = { linear: 'gleichmäßig', smooth: 'anlaufen & abbremsen', accel:
 const ease = (k, t) => (EASE[k] || EASE.linear)(t);
 
 const TEAM = { A: { n: 'Angriff', c: '#1d4ed8', tw: '#0f766e' }, D: { n: 'Abwehr', c: '#dc2626', tw: '#c2410c' } };
-const POS = { A: ['TW', 'LA', 'RL', 'RML', 'RM', 'RMR', 'RR', 'RA', 'KM', '7.', ''], D: ['TW', 'AR', 'HR', 'IR', 'IL', 'HL', 'AL', ''] };
+const POS = { A: ['TW', 'LA', 'RL', 'RML', 'RM', 'RMR', 'RR', 'RA', 'KM', '7.', ''], D: ['TW', 'AR', 'HR', 'IR', 'IM', 'IL', 'HL', 'AL', ''] };
 
 /* ---------- Spielsysteme ---------- */
 function sixX(y, d) { // x-Position im Abstand d vom rechten Torraum-Bogen
@@ -449,6 +449,7 @@ const ATTACK = {
   '4 Rückraum (RL, RML, RMR, RR)': [TWA, LA, P('RL', 29.9, 4.8), P('RML', 28.7, 8.3), P('RMR', 28.7, 11.7), P('RR', 29.9, 15.2), RA],
   '4:2 (KM zw. HR/IR + IL/HL)': [TWA, LA, P('RL', 29.4, 7.4), P('RR', 29.4, 12.6), RA, P('KM', 33.5, 6.85), P('KM', 33.5, 13.15)],
   '5:1': [TWA, LA, P('RM', 28.8, 10), RA, P('KM', 34, 5.6), P('KM', 33.6, 10), P('KM', 34, 14.4)],
+  '5:0 (Unterzahl, ohne KM)': [TWA, LA, P('RL', 29.6, 5.2), P('RM', 28.4, 10), P('RR', 29.6, 14.8), RA],
   '7 gegen 6': [LA, P('RL', 29.8, 4.6), P('RM', 28.6, 10), P('RR', 29.8, 15.4), RA, P('KM', 33.7, 8.4), P('7.', 33.7, 12.4)],
   '7:5 (2 KM links/rechts vom IM)': [LA, P('RL', 29.8, 4.6), P('RM', 28.6, 10), P('RR', 29.8, 15.4), RA, P('KM', 33.4, 8.2), P('KM', 33.4, 11.8)],
   '6 gegen 6 – 3 Rückraum + 3 Kreis': [TWA, P('RL', 29.8, 5.2), P('RM', 28.6, 10), P('RR', 29.8, 14.8), P('KM', 34.2, 4.4), P('KM', 33.6, 10), P('KM', 34.2, 15.6)],
@@ -461,6 +462,7 @@ const DEFENSE = {
   '4:2': [TWD, Q('AR', 2.3, g), Q('IR', 8, g), Q('IL', 12, g), Q('AL', 17.7, g), Q('HR', 6.4, 9.6), Q('HL', 13.6, 9.6)],
   '3:3': [TWD, Q('AR', 2.6, g), Q('IL', 10, g), Q('AL', 17.4, g), Q('HR', 5, 9.6), Q('IR', 10, 9.8), Q('HL', 15, 9.6)],
   '1:5': [TWD, Q('AR', 2.3, g), Q('HR', 5.6, g), Q('IL', 10, g), Q('HL', 14.4, g), Q('AL', 17.7, g), Q('IR', 10, 10.5)],
+  '5:0 (Unterzahl)': [TWD, Q('AR', 2.6, g), Q('HR', 6.2, g), Q('IM', 10, g), Q('HL', 13.8, g), Q('AL', 17.4, g)],
   '5:0+1': [TWD, Q('AR', 2.3, g), Q('HR', 5.6, g), Q('IL', 10, g), Q('HL', 14.4, g), Q('AL', 17.7, g), Q('IR', 14.6, 10.6)],
   '4:0+2': [TWD, Q('AR', 2.3, g), Q('IR', 8, g), Q('IL', 12, g), Q('AL', 17.7, g), Q('HR', 5.6, 10.8), Q('HL', 14.4, 10.8)],
   'Manndeckung': [TWD, P('AR', 37.4, 2.3), P('HR', 31, 5.1), P('IR', 29.8, 10), P('IL', 34.8, 10.4), P('HL', 31, 14.9), P('AL', 37.4, 17.7)],
